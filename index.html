@@ -170,7 +170,7 @@ h1{font-size:34px}#login h2{font-size:42px;margin:0}
 <section id="items">
  <div class="box grid own">
   <label>اسم الصنف<input id="name"></label>
-  <label>النوع<select id="cat"><option>قميص</option><option>تيشيرت</option><option>بنطلون</option><option>جاكيت</option><option>بدلة</option><option>حذاء</option><option>إكسسوار</option></select></label>
+  <label>النوع<input id="cat" list="cats" autocomplete="off" placeholder="اختار أو اكتب"><datalist id="cats"><option>قميص</option><option>تيشيرت</option><option>بنطلون</option><option>جاكيت</option><option>بدلة</option><option>حذاء</option><option>إكسسوار</option></datalist></label>
   <label>المقاس (أو كذا مقاس: M L XL)<input id="size"></label>
   <div id="sizes" class="grid" style="grid-column:1/-1"></div>
   <label>اللون<input id="color"></label>
