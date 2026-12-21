@@ -5,35 +5,53 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Triple — نظام المحل</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Bodoni+Moda:wght@700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#17233b;--bg:#eef0f3;--card:#fff;--tan:#a8743a;--line:#d5d9e0;--bad:#b3261e;color-scheme:light}
+:root{--navy:#14213d;--brass:#b98b4b;--bg:#f3f4f6;--line:#e1e4ea;--mute:#667085;--bad:#b42318;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;font-family:Tahoma,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
-header{background:var(--ink);color:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:4px solid var(--tan)}
-h1{margin:0 0 0 24px;font:700 28px Georgia,serif;direction:ltr}
-button{font:inherit;padding:9px 16px;border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer;border-radius:3px}
-button:disabled{opacity:.5}
-header button{border-color:transparent}
-header button.on{background:var(--tan)}
-main{max-width:1000px;margin:auto;padding:16px}
+body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--navy);padding-right:220px}
+header{position:fixed;inset:0 0 0 auto;width:220px;background:var(--navy) repeating-linear-gradient(115deg,transparent 0 7px,#ffffff08 7px 8px);display:flex;flex-direction:column;gap:8px;padding:24px 14px}
+h1,#login h2{margin:0 0 28px;font:700 42px "Bodoni Moda",Georgia,serif;direction:ltr;text-align:center}
+h1{color:#fff;border-bottom:2px solid var(--brass);padding-bottom:12px}
+button{font:600 15px Cairo,Tahoma,sans-serif;padding:11px 18px;border:0;background:var(--navy);color:#fff;border-radius:8px;cursor:pointer}
+button:hover{filter:brightness(1.25)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--brass);outline-offset:1px}
+header button{background:transparent;text-align:right;font-size:17px}
+header button.on{background:var(--brass);color:var(--navy)}
+main{max-width:1200px;margin:auto;padding:24px}
 section{display:none}section.on{display:block}
-.box{background:var(--card);border:1px solid var(--line);padding:16px;margin-bottom:14px;overflow-x:auto}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end}
-label{display:block;font-size:14px}
-input,select{font:inherit;width:100%;padding:9px;border:1px solid var(--line);border-radius:3px}
-#scan{font-size:22px;border:2px solid var(--tan)}
+#sell.on{display:grid;grid-template-columns:minmax(0,1fr) 310px;grid-template-rows:auto auto auto 1fr;gap:0 18px;align-items:start}
+#sell>*{grid-column:1}
+#sell>:nth-child(3){grid-column:2;grid-row:1/span 2;grid-template-columns:1fr;border-top:5px solid var(--brass)}
+#sell>p,#reprint{grid-column:2;font-weight:600;text-align:center}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px;overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;align-items:end}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+input,select{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fafbfc;color:var(--navy)}
+#scan{font-size:26px;padding:14px;border:2px dashed var(--brass);margin-top:6px;direction:ltr;text-align:center}
 table{width:100%;border-collapse:collapse}
-td,th{padding:8px;border-bottom:1px solid var(--line);text-align:right}
-td input{width:70px}
-.total{font-size:30px;font-weight:700}
-#msg{min-height:24px;padding:4px 16px;font-weight:700}
-.low{color:var(--bad);font-weight:700}
+th{color:var(--mute);font-size:13px;font-weight:600}
+td,th{padding:11px 8px;border-bottom:1px solid var(--line);text-align:right}
+#cart:empty::after{content:"الفاتورة فاضية — اعمل سكان لأول قطعة";display:table-caption;caption-side:bottom;padding:40px;text-align:center;color:var(--mute)}
+td input{width:76px}
+[data-del]{background:none;color:var(--bad)}
+.total{background:var(--navy);color:#fff;border-radius:10px;padding:14px;text-align:center;font-size:36px;font-weight:800}
+#pay{font-size:17px;padding:15px;background:var(--brass);color:var(--navy)}
+#find{margin-bottom:8px}
+#msg{position:fixed;z-index:5;bottom:18px;left:18px;background:var(--navy);color:#fff;padding:12px 20px;border-radius:10px;font-weight:600}
+#msg:empty{display:none}#msg.low{background:var(--bad)}
+td.low{color:var(--bad);font-weight:800}
 #print{display:none}
+body.locked{padding:0;min-height:100vh;display:grid;place-content:center;background:var(--navy)}
 body.locked header,body.locked main{display:none}
-#login{display:none;max-width:320px;margin:18vh auto 8px;text-align:center}body.locked #login{display:block}#login input{margin:10px 0}
+#login{display:none}
+body.locked #login{display:block;width:min(340px,90vw);background:#fff;padding:32px;border-radius:14px;border-top:6px solid var(--brass);text-align:center}
+#login input{margin:8px 0 16px}#login button{width:100%}
+@media(max-width:800px){body{padding:0}header{position:static;width:auto;flex-direction:row;align-items:center;padding:10px;flex-wrap:wrap}h1{margin:0;font-size:28px;border:0}main{padding:12px}#sell.on{display:block}}
 @media print{
- body{background:#fff}header,main,#msg{display:none}
+ body{background:#fff;padding:0}header,main,#msg{display:none}
  #print{display:block;color:#000}
+ #print td{padding:1mm;border-bottom:1px dashed #000}
  .label{width:50mm;height:25mm;overflow:hidden;text-align:center;font-size:8pt;page-break-after:always}
  .label svg{width:46mm;height:14mm;display:block;margin:auto}
  .receipt{width:72mm;font-size:10pt;text-align:center;padding:2mm}
