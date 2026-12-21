@@ -132,6 +132,19 @@ h1{font-size:34px}#login h2{font-size:42px;margin:0}
 #login .slogan{color:#6f6a5e;margin:6px 0 24px;font-size:15px}
 @media(max-width:800px){h1{font-size:24px;letter-spacing:3px}}
 </style>
+<style>
+@media print{
+.rc{margin:auto;font-family:Alexandria,Tahoma,sans-serif;font-size:9pt;line-height:1.6}
+.rc-name{font:900 24pt Cinzel,Georgia,serif;letter-spacing:5px;direction:ltr}
+.rc-slogan{margin-bottom:2mm}
+.rc-no{border-block:2px solid #000;padding:1.5mm 0;margin:2mm 0;font-size:13pt;font-weight:800}.rc-no small{display:block;font-size:8pt;font-weight:400}
+.rc table{width:100%;border-collapse:collapse}.rc th{border-bottom:1px solid #000;font-size:8pt}#print .rc td{text-align:center}#print .rc td:first-child{text-align:right}
+.rc-row{display:flex;justify-content:space-between;padding:.5mm 1mm}
+.rc-total{border:2px solid #000;font-size:14pt;font-weight:800;padding:1.5mm 2mm;margin:1mm 0}
+.rc-policy{border-top:1px dashed #000;margin-top:2mm;padding-top:2mm}
+.rc svg{display:block;margin:auto;max-width:60mm}
+}
+</style>
 <style id="page"></style>
 </head>
 <body class="locked">
@@ -273,7 +286,20 @@ function fillPrint(html,size){
 }
 const brand=text=>document.querySelector('.logo')?'<img src="logo.png">':text;
 function receipt(s){
-  fillPrint(`<div class="receipt">${brand('<h2>TRIPLE</h2>')}<p>أناقة الراجل الشيك</p><p><b style="font-size:14pt">فاتورة رقم ${s.invoice}</b><br>${esc(s.date)}</p><table>${s.lines.map(l=>`<tr><td>${esc(l.name)} ${esc(l.size)}</td><td>${l.n} × ${l.price}</td></tr>`).join('')}</table><p>الخصم: ${s.discount}<br><b>المطلوب: ${s.total} ج.م</b></p><p>شكرًا لزيارتكم</p></div>`,'80mm auto');
+  const sub=s.lines.reduce((t,l)=>t+l.price*l.n,0), money=v=>Math.round(v*100)/100;
+  fillPrint(`<div class="receipt rc">
+  ${brand('<div class="rc-name">TRIPLE</div>')}
+  <div class="rc-slogan">— أناقة الراجل الشيك —</div>
+  <div>الحناوي، شارع العشرين</div><div dir="ltr">01035146757</div>
+  <div class="rc-no">فاتورة رقم ${esc(s.invoice)}<small>${esc(s.date)}</small></div>
+  <table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>${s.lines.map(l=>`<tr><td>${esc(l.name)} ${esc(l.size)}</td><td>${l.n}</td><td>${l.price}</td><td>${money(l.price*l.n)}</td></tr>`).join('')}</tbody></table>
+  <div class="rc-row"><span>المجموع</span><span>${money(sub)} ج.م</span></div>
+  ${+s.discount?`<div class="rc-row"><span>الخصم</span><span>${s.discount} ج.م</span></div>`:''}
+  <div class="rc-row rc-total"><span>${s.total<0?'المبلغ المردود':'المطلوب'}</span><span>${Math.abs(s.total)} ج.م</span></div>
+  <div class="rc-policy">الاستبدال والإرجاع خلال <b>14 يوم</b> من تاريخ الفاتورة، ومعاك الفاتورة.</div>
+  <svg id="rcbar"></svg>
+  <div><b>شكرًا لزيارتكم</b></div></div>`,'80mm auto');
+  if(window.JsBarcode)JsBarcode('#rcbar',String(s.invoice),{format:'CODE128',displayValue:false,height:35,margin:8});
   window.print();
 }
 $('pay').onclick=()=>run(async()=>{
