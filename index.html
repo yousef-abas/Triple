@@ -88,6 +88,7 @@ body.locked #login{position:relative;background:var(--ivory);padding:64px 34px 3
 }
 @media screen and (max-width:800px){main{padding:12px}h1{font-size:32px}}
 @media(prefers-reduced-motion:reduce){body.locked #login{animation:none}}
+body.seller .own{display:none}
 </style>
 <style id="page"></style>
 </head>
@@ -96,6 +97,7 @@ body.locked #login{position:relative;background:var(--ivory);padding:64px 34px 3
  <h1>Triple</h1>
  <button data-t="sell" class="on">البيع</button>
  <button data-t="inv">الفواتير</button>
+ <button data-t="rep">التقارير</button>
  <button data-t="items">الأصناف والمخزون</button>
 </header>
 <div id="msg" role="status"></div>
@@ -107,6 +109,7 @@ body.locked #login{position:relative;background:var(--ivory);padding:64px 34px 3
  <div class="box grid">
   <label>خصم على الفاتورة (ج.م)<input id="disc" type="number" min="0" value="0"></label>
   <label>موبايل العميل (اختياري)<input id="phone" inputmode="tel"></label>
+  <label>طريقة الدفع<select id="method"><option>كاش</option><option>فيزا</option><option>إنستاباي</option><option>محفظة</option></select></label>
   <div class="total" id="total">0 ج.م</div>
   <button id="pay">سجّل البيع واطبع الفاتورة</button>
  </div>
@@ -116,16 +119,21 @@ body.locked #login{position:relative;background:var(--ivory);padding:64px 34px 3
 <section id="inv">
  <div class="box grid"><label>رقم الفاتورة أو موبايل العميل<input id="q" inputmode="numeric"></label><button id="go">دوّر</button></div>
  <div class="box"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>الأصناف</th><th>المطلوب</th><th></th></tr></thead><tbody id="found"></tbody></table></div>
+ <div class="box" id="rbox" hidden><h3 id="rtitle"></h3><div id="rlines"></div><label>رد الفلوس<select id="rmethod"><option>كاش</option><option>فيزا</option><option>إنستاباي</option><option>محفظة</option></select></label><p><button id="rgo">أكد المرتجع واطبع</button></p></div>
+</section>
+<section id="rep">
+ <div class="box grid"><label>الفترة<select id="period"><option value="day">قفل اليوم</option><option value="month" class="own">الشهر</option></select></label><button id="show">اعرض</button></div>
+ <div class="box" id="out">اختار الفترة واضغط اعرض</div>
 </section>
 <section id="items">
- <div class="box grid">
+ <div class="box grid own">
   <label>اسم الصنف<input id="name"></label>
   <label>النوع<select id="cat"><option>قميص</option><option>تيشيرت</option><option>بنطلون</option><option>جاكيت</option><option>بدلة</option><option>حذاء</option><option>إكسسوار</option></select></label>
   <label>المقاس<input id="size"></label>
   <label>اللون<input id="color"></label>
   <label>سعر البيع<input id="price" type="number" min="1"></label>
   <label>سعر الشراء<input id="cost" type="number" min="0"></label>
-  <label>الكمية<input id="qty" type="number" min="0" value="1"></label>
+  <label>الكمية (في التعديل: كمية تضاف)<input id="qty" type="number" min="0" value="1"></label>
   <button id="add">احفظ الصنف</button>
  </div>
  <div class="box"><input id="find" placeholder="دوّر بالاسم أو الكود">
@@ -156,12 +164,13 @@ async function run(fn){
 }
 async function load(){
   const j=await api('load');products=j.products;
+  document.body.classList.toggle('seller',!j.owner);
   $('day').textContent=`مبيعات النهارده: ${j.today} ج.م`;
   drawList();
 }
 function drawList(){
   const q=$('find').value.trim();
-  $('list').innerHTML=products.filter(p=>(p.code+p.name).includes(q)).map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)} ${esc(p.size)} ${esc(p.color)}</td><td>${p.price}</td><td class="${p.qty<=2?'low':''}">${p.qty}</td><td><input type="number" min="1" value="${Math.max(p.qty,1)}" id="n${p.code}"></td><td><button data-label="${p.code}">اطبع باركود</button></td></tr>`).join('');
+  $('list').innerHTML=products.filter(p=>(p.code+p.name).includes(q)).map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)} ${esc(p.size)} ${esc(p.color)}</td><td>${p.price}</td><td class="${p.qty<=2?'low':''}">${p.qty}</td><td><input type="number" min="1" value="${Math.max(p.qty,1)}" id="n${p.code}"></td><td><button data-label="${p.code}">اطبع باركود</button> <button class="own" data-edit="${p.code}">تعديل</button></td></tr>`).join('');
 }
 const sum=()=>cart.reduce((s,i)=>s+i.price*i.n,0);
 const discount=()=>Math.min(Math.max(+$('disc').value||0,0),sum());
@@ -194,7 +203,7 @@ function receipt(s){
 $('pay').onclick=()=>run(async()=>{
   if(!cart.length)throw Error('الفاتورة فاضية');
   rid=rid||String(Date.now())+Math.random();
-  last=await api('sale',{rid,items:cart.map(i=>({code:i.code,n:i.n})),discount:discount(),phone:$('phone').value});
+  last=await api('sale',{rid,items:cart.map(i=>({code:i.code,n:i.n})),discount:discount(),method:$('method').value,phone:$('phone').value});
   cart=[];rid=null;$('disc').value=0;$('phone').value='';drawCart();
   $('reprint').hidden=false;receipt(last);
   await load();
@@ -205,19 +214,40 @@ $('go').onclick=()=>run(async()=>{
   $('found').innerHTML='';
   found=(await api('find',{q})).invoices;
   if(!found.length)return say('مفيش فاتورة بالرقم ده',true);
-  $('found').innerHTML=found.map((v,x)=>`<tr><td>${esc(v.invoice)}</td><td>${esc(v.date)}</td><td>${v.lines.map(l=>esc(l.name)+' × '+l.n).join('<br>')}</td><td>${v.total}</td><td><button data-i="${x}">اطبع</button></td></tr>`).join('');
+  $('found').innerHTML=found.map((v,x)=>`<tr><td>${esc(v.invoice)}</td><td>${esc(v.date)}</td><td>${v.lines.map(l=>esc(l.name)+' × '+l.n).join('<br>')}</td><td>${v.total}</td><td><button data-i="${x}">اطبع</button> ${v.left.length?`<button data-r="${x}">مرتجع</button>`:''}</td></tr>`).join('');
 });
 $('q').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
-$('found').onclick=e=>{const x=e.target.dataset.i;if(x!==undefined)receipt(found[x])};
+let back=null,backId=null;
+$('rgo').onclick=()=>run(async()=>{
+  const items=[...document.querySelectorAll('[data-code]')].map(i=>({code:i.dataset.code,n:+i.value})).filter(i=>i.n>0);
+  if(!items.length)throw Error('حدد الكمية المرتجعة');
+  const r=await api('ret',{rid:backId,invoice:back.invoice,items,method:$('rmethod').value});
+  $('rbox').hidden=true;$('found').innerHTML='';receipt(r);await load();say(`رجّع للعميل ${-r.total} ج.م`);
+});
+$('show').onclick=()=>run(async()=>{
+  const r=await api('report',{period:$('period').value});
+  const list=a=>a.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>مفيش</li>';
+  $('out').innerHTML=`<h2>صافي المبيعات: ${r.total} ج.م</h2>${Object.entries(r.pay).map(([k,v])=>`<p>${esc(k)}: ${v} ج.م</p>`).join('')}`+(r.top?`<h2>الربح قبل المصروفات: ${r.profit} ج.م</h2><h3>الأكثر مبيعًا</h3><ul>${list(r.top.map(t=>t[0]+' × '+t[1]))}</ul><h3>ماتباعش من 30 يوم</h3><ul>${list(r.idle)}</ul>`:'');
+});
+$('found').onclick=e=>{
+  const r=e.target.dataset.r;
+  if(r!==undefined){back=found[r];backId=String(Date.now())+Math.random();$('rbox').hidden=false;$('rtitle').textContent='مرتجع من فاتورة '+back.invoice;
+    $('rlines').innerHTML=back.left.map(l=>`<label>${esc(l.name)} (أقصى ${l.n})<input type="number" min="0" max="${l.n}" value="0" data-code="${esc(l.code)}"></label>`).join('');return}
+const x=e.target.dataset.i;if(x!==undefined)receipt(found[x])};
 $('reprint').onclick=()=>receipt(last);
 $('add').onclick=()=>run(async()=>{
-  const item={};['name','cat','size','color','price','cost','qty'].forEach(k=>item[k]=$(k).value.trim());
+  const item={code:editing};F.forEach(k=>item[k]=$(k).value.trim());
   if(!item.name||!(+item.price>0))throw Error('اكتب اسم الصنف وسعر البيع');
-  const j=await api('add',{item});
+  const j=await api(editing?'edit':'add',{item,rid:String(Date.now())+Math.random()});
+  editing=null;$('add').textContent='احفظ الصنف';$('qty').value=1;
   ['name','size','color','price','cost'].forEach(k=>$(k).value='');
-  await load();say('اتسجل بكود '+j.code);
+  await load();say('اتحفظ بكود '+j.code);
 });
+let editing=null;
+const F=['name','cat','size','color','price','cost','qty'];
 $('list').onclick=e=>{
+  const ed=products.find(p=>p.code===e.target.dataset.edit);
+  if(ed){editing=ed.code;F.forEach(k=>$(k).value=k==='qty'?0:ed[k]);$('add').textContent='احفظ التعديل '+ed.code;scrollTo(0,0);return}
   const p=products.find(p=>p.code===e.target.dataset.label);if(!p)return;
   if(!window.JsBarcode)return say('مكتبة الباركود ماتحملتش، راجع النت',true);
   const n=Math.min(+$('n'+p.code).value||1,200);
