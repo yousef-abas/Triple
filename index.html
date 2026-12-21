@@ -213,7 +213,7 @@ async function load(){
 }
 function drawList(){
   const q=$('find').value.trim();
-  $('list').innerHTML=products.filter(p=>(p.code+p.name).includes(q)).map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)} ${esc(p.size)} ${esc(p.color)}</td><td>${p.price}</td><td class="${p.qty<=2?'low':''}">${p.qty}</td><td><input type="number" min="1" value="${Math.max(p.qty,1)}" id="n${p.code}"></td><td><button data-label="${p.code}">اطبع باركود</button> <button class="own" data-edit="${p.code}">تعديل</button></td></tr>`).join('');
+  $('list').innerHTML=products.filter(p=>(p.code+p.name).includes(q)).map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)} ${esc(p.size)} ${esc(p.color)}</td><td>${p.price}</td><td class="${p.qty<=2?'low':''}">${p.qty}</td><td><input type="number" min="1" value="${Math.max(p.qty,1)}" id="n${p.code}"></td><td><button data-label="${p.code}">اطبع باركود</button> <button class="own" data-edit="${p.code}">تعديل</button> <button class="own" style="background:var(--bad)" data-rm="${p.code}">مسح</button></td></tr>`).join('');
 }
 const sum=()=>cart.reduce((s,i)=>s+i.price*i.n,0);
 const discount=()=>Math.min(Math.max(+$('disc').value||0,0),sum());
@@ -316,6 +316,16 @@ $('add').onclick=()=>run(async()=>{
 let editing=null;
 const F=['name','cat','size','color','price','cost','qty'];
 $('list').onclick=e=>{
+  const rm=products.find(p=>p.code===e.target.dataset.rm);
+  if(rm){
+    if(confirm(`تمسح ${rm.name} ${rm.size} نهائيًا؟`))run(async()=>{
+      await api('del',{code:rm.code,rid:String(Date.now())+Math.random()});
+      cart=cart.filter(i=>i.code!==rm.code);changed();
+      if(editing===rm.code){editing=null;$('add').textContent='احفظ الصنف'}
+      await load();say('اتمسح');
+    });
+    return;
+  }
   const ed=products.find(p=>p.code===e.target.dataset.edit);
   if(ed){editing=ed.code;$('sizes').innerHTML='';F.forEach(k=>$(k).value=k==='qty'?0:ed[k]);$('add').textContent='احفظ التعديل '+ed.code;scrollTo(0,0);return}
   const p=products.find(p=>p.code===e.target.dataset.label);if(!p)return;
