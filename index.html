@@ -52,7 +52,7 @@ body.locked #login{display:block;width:min(340px,90vw);background:#fff;padding:3
  body{background:#fff;padding:0}header,main,#msg{display:none}
  #print{display:block;color:#000}
  #print td{padding:1mm;border-bottom:1px dashed #000}
- .label{width:50mm;height:25mm;overflow:hidden;text-align:center;font-size:8pt;page-break-after:always}
+ .label{width:50mm;height:24.5mm;overflow:hidden;text-align:center;font-size:8pt;break-inside:avoid}.label+.label{break-before:page}
  .label svg{width:46mm;height:14mm;display:block;margin:auto}
  .receipt{width:72mm;font-size:10pt;text-align:center;padding:2mm}
 }
