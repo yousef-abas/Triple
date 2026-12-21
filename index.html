@@ -89,7 +89,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
 const put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let products=[],cart=[],last=null,rid=null,busy=false;
-$('url').value=get('url');$('key').value=get('key');
+$('url').value=get('url')||'https://script.google.com/macros/s/AKfycbzl1_VYuzD_POEW7x5uvpIHWWMlEzdnxhiLKs4k1ZckXNJ6jsN_TOliBpiBXbjvwTTDSA/exec';$('key').value=get('key');
 
 function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'low':''}
 async function api(action,data={}){
@@ -174,7 +174,7 @@ document.querySelector('header').onclick=e=>{
   if(t==='sell')$('scan').focus();
 };
 $('save').onclick=()=>{put('url',$('url').value);put('key',$('key').value);run(async()=>{await load();say('اتوصلنا بالشيت')})};
-if(get('url'))run(load);
+if($('key').value)run(load);
 $('scan').focus();
 </script>
 </body>
