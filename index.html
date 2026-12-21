@@ -88,7 +88,7 @@ body.locked #login{position:relative;background:var(--ivory);padding:64px 34px 3
 }
 @media screen and (max-width:800px){main{padding:12px}h1{font-size:32px}}
 @media(prefers-reduced-motion:reduce){body.locked #login{animation:none}}
-body.seller .own{display:none}
+body.seller .own{display:none}.sel{display:none}body.seller .sel{display:block}
 .logo{display:block;max-width:100%;max-height:110px;margin:0 auto 14px}.logo+h1,.logo+h2{display:none}
 #sizes:empty{display:none}
 #print img{display:block;margin:auto;max-width:40mm;max-height:20mm}#print .label img{max-height:4mm}
@@ -141,6 +141,7 @@ h1{font-size:34px}#login h2{font-size:42px;margin:0}
  <button data-t="inv">الفواتير</button>
  <button data-t="rep">التقارير</button>
  <button data-t="short">النواقص</button>
+ <button data-t="count" class="own">الجرد</button>
  <button data-t="items">الأصناف والمخزون</button>
 </header>
 <div id="msg" role="status"></div>
@@ -150,7 +151,7 @@ h1{font-size:34px}#login h2{font-size:42px;margin:0}
  <div class="box"><label>اعمل سكان للباركود (أو اكتب الكود واضغط Enter)<input id="scan" inputmode="numeric" autocomplete="off"></label><input id="byname" placeholder="أو دور باسم الصنف" autocomplete="off" style="margin-top:10px"><div id="hits"></div></div>
  <div class="box"><table><thead><tr><th>الصنف</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th><th></th></tr></thead><tbody id="cart"></tbody></table></div>
  <div class="box grid">
-  <label>خصم على الفاتورة (ج.م)<input id="disc" type="number" min="0" value="0"></label>
+  <label>خصم على الفاتورة (ج.م)<input id="disc" type="number" min="0" value="0"><small class="sel">أقصى خصم للبياع 10% من الفاتورة</small></label>
   <label>موبايل العميل (اختياري)<input id="phone" inputmode="tel"></label>
   <label>طريقة الدفع<select id="method"><option>كاش</option><option>فيزا</option><option>إنستاباي</option><option>محفظة</option></select></label>
   <div class="total" id="total">0 ج.م</div>
@@ -162,7 +163,8 @@ h1{font-size:34px}#login h2{font-size:42px;margin:0}
 <section id="inv">
  <div class="box grid"><label>رقم الفاتورة أو موبايل العميل<input id="q" inputmode="numeric"></label><label>أو يوم معين<input id="fd" type="date"></label><button id="go">دوّر</button><button id="td">النهارده</button><button id="yd">امبارح</button><button id="all">آخر 20</button></div>
  <div class="box"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>الأصناف</th><th>المطلوب</th><th></th></tr></thead><tbody id="found"></tbody></table></div>
- <div class="box" id="rbox" hidden><h3 id="rtitle"></h3><div id="rlines"></div><label>رد الفلوس<select id="rmethod"><option>كاش</option><option>فيزا</option><option>إنستاباي</option><option>محفظة</option></select></label><p><button id="rgo">أكد المرتجع واطبع</button></p></div>
+ <div class="box" id="rbox" hidden><h3 id="rtitle"></h3><div id="rlines"></div><label>رد الفلوس<select id="rmethod"><option>كاش</option><option>فيزا</option><option>إنستاباي</option><option>محفظة</option></select></label><p><button id="rgo">أكد المرتجع واطبع</button></p>
+ <label>للاستبدال: سكان القطعة الجديدة أو اكتب كودها واضغط Enter<input id="xscan" inputmode="numeric" autocomplete="off"></label><div id="xlist"></div><p><button id="xgo">أكد الاستبدال واطبع</button></p></div>
 </section>
 <section id="rep">
  <div class="box grid"><label>الفترة<select id="period"><option value="day">قفل اليوم</option><option value="month" class="own">الشهر</option></select></label><button id="show">اعرض</button></div>
@@ -170,6 +172,10 @@ h1{font-size:34px}#login h2{font-size:42px;margin:0}
 </section>
 <section id="short">
  <div class="box"><p>الطلب المقترح = مبيعات آخر 30 يوم + الحد الأدنى − الموجود</p><table><thead><tr><th>الصنف</th><th>الموجود</th><th>الحد الأدنى</th><th>اتباع في 30 يوم</th><th>اطلب</th></tr></thead><tbody id="need"></tbody></table><p><button id="pneed">اطبع القايمة</button></p></div>
+</section>
+<section id="count">
+ <div class="box"><label>سكان كل قطعة (الخانة الفاضية مش هتتغير، واكتب 0 للصنف الخلصان)<input id="cscan" inputmode="numeric" autocomplete="off"></label></div>
+ <div class="box"><table><thead><tr><th>الصنف</th><th>في السيستم</th><th>العدد الفعلي</th><th>الفرق</th></tr></thead><tbody id="ctable"></tbody></table><p><button id="capply">اعتمد الجرد</button> <button id="creset">ابدأ من جديد</button></p></div>
 </section>
 <section id="items">
  <div class="box grid own">
@@ -297,7 +303,7 @@ $('rgo').onclick=()=>run(async()=>{
   const items=[...document.querySelectorAll('[data-code]')].map(i=>({code:i.dataset.code,n:+i.value})).filter(i=>i.n>0);
   if(!items.length)throw Error('حدد الكمية المرتجعة');
   const r=await api('ret',{rid:backId,invoice:back.invoice,items,method:$('rmethod').value});
-  receipt(r);await load();await search();say(`رجّع للعميل ${-r.total} ج.م`);
+  receipt(r);await load();await search();say(`رجّع للعميل ${-r.total} ج.م`+(r.warn?' — '+r.warn:''));
 });
 $('show').onclick=()=>run(async()=>{
   const r=await api('report',{period:$('period').value});
@@ -306,7 +312,7 @@ $('show').onclick=()=>run(async()=>{
 });
 $('found').onclick=e=>{
   const r=e.target.dataset.r;
-  if(r!==undefined){back=found[r];backId=String(Date.now())+Math.random();$('rbox').hidden=false;$('rtitle').textContent='مرتجع من فاتورة '+back.invoice;
+  if(r!==undefined){back=found[r];backId=String(Date.now())+Math.random();$('rbox').hidden=false;xitems={};drawX();$('rtitle').textContent='مرتجع من فاتورة '+back.invoice;
     $('rlines').innerHTML=back.left.map(l=>`<label>${esc(l.name)} (أقصى ${l.n})<input type="number" min="0" max="${l.n}" value="0" data-code="${esc(l.code)}"></label>`).join('');return}
 const x=e.target.dataset.i;if(x!==undefined)receipt(found[x])};
 $('reprint').onclick=()=>receipt(last);
@@ -358,7 +364,56 @@ document.querySelector('header').onclick=e=>{
   if(t==='sell')$('scan').focus();
   if(t==='inv')run(search);
   if(t==='short')run(load);
+  if(t==='count')run(async()=>{await load();drawCount();$('cscan').focus()});
 };
+let xitems={};
+function drawX(){
+  $('xlist').innerHTML=Object.entries(xitems).map(([c,n])=>{const p=products.find(p=>p.code===c);return `<button style="margin:6px 0 0 6px" data-x="${c}">${esc(p.name)} ${esc(p.size)} × ${n} — شيل</button>`}).join('');
+}
+$('xscan').onkeydown=e=>{
+  if(e.key!=='Enter'||busy)return;
+  const c=e.target.value.trim();e.target.value='';
+  const p=products.find(p=>p.code===c);
+  if(!p||(xitems[c]||0)>=p.qty){beep(false);return say(p?'مفيش مخزون كفاية':'الكود ده مش موجود',true)}
+  xitems[c]=(xitems[c]||0)+1;beep(true);drawX();
+};
+$('xlist').onclick=e=>{const c=e.target.dataset.x;if(c){delete xitems[c];drawX()}};
+$('xgo').onclick=()=>run(async()=>{
+  const retItems=[...document.querySelectorAll('[data-code]')].map(i=>({code:i.dataset.code,n:+i.value})).filter(i=>i.n>0);
+  const items=Object.entries(xitems).map(([code,n])=>({code,n}));
+  if(!retItems.length||!items.length)throw Error('حدد القطعة المرتجعة والقطعة الجديدة');
+  const o=await api('exch',{rid:backId,invoice:back.invoice,retItems,items,method:$('rmethod').value});
+  receipt({invoice:o.sale.invoice,date:o.sale.date,lines:[...o.ret.lines,...o.sale.lines],discount:0,total:o.diff});
+  await load();await search();
+  say((o.diff>0?`العميل يدفع ${o.diff} ج.م`:o.diff<0?`رجّع للعميل ${-o.diff} ج.م`:'مفيش فرق')+(o.ret.warn?' — '+o.ret.warn:''));
+});
+
+let counts={};
+try{counts=JSON.parse(localStorage.getItem('counts'))||{}}catch(e){}
+function drawCount(){
+  try{localStorage.setItem('counts',JSON.stringify(counts))}catch(e){}
+  $('ctable').innerHTML=products.map(p=>{const n=counts[p.code],d=n===undefined?'':n-p.qty;return `<tr><td>${esc(p.name)} ${esc(p.size)} ${esc(p.color)}</td><td>${p.qty}</td><td><input type="number" min="0" value="${n??''}" data-c="${p.code}"></td><td class="${d?'low':''}">${d}</td></tr>`}).join('');
+}
+$('cscan').onkeydown=e=>{
+  if(e.key!=='Enter'||busy)return;
+  const c=e.target.value.trim();e.target.value='';
+  if(!products.some(p=>p.code===c)){beep(false);return say('الكود ده مش موجود',true)}
+  counts[c]=(counts[c]||0)+1;beep(true);drawCount();
+};
+$('ctable').onchange=e=>{const c=e.target.dataset.c;e.target.value===''?delete counts[c]:counts[c]=Math.max(Math.floor(+e.target.value)||0,0);drawCount()};
+$('creset').onclick=()=>{if(confirm('تمسح العد وتبدأ من جديد؟')){counts={};drawCount()}};
+$('capply').onclick=()=>run(async()=>{
+  await load();
+  const changed=products.filter(p=>counts[p.code]!==undefined&&counts[p.code]!==p.qty);
+  if(!changed.length)throw Error('مفيش فروق تتعتمد');
+  if(!confirm(`هتعدل مخزون ${changed.length} صنف، متأكد؟`))return;
+  for(const p of changed){
+    say('بحفظ '+p.name+' '+p.size);
+    await api('edit',{rid:String(Date.now())+Math.random(),item:{...p,qty:counts[p.code],absolute:true}});
+    delete counts[p.code];drawCount();
+  }
+  counts={};await load();drawCount();say('اتعمل الجرد');
+});
 $('login').onsubmit=e=>{e.preventDefault();run(async()=>{await load();document.body.classList.remove('locked');restoreCart();$('scan').focus()})};
 $('key').focus();
 </script>
