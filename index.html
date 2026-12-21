@@ -107,7 +107,7 @@ body.seller .own{display:none}
 <form id="login"><img class="logo" src="logo.png" alt="Triple" onerror="this.remove()"><h2>Triple</h2><label>الرقم السري<input id="key" type="password" autocomplete="off" required></label><button>دخول</button></form>
 <main>
 <section id="sell" class="on">
- <div class="box"><label>اعمل سكان للباركود (أو اكتب الكود واضغط Enter)<input id="scan" inputmode="numeric" autocomplete="off"></label></div>
+ <div class="box"><label>اعمل سكان للباركود (أو اكتب الكود واضغط Enter)<input id="scan" inputmode="numeric" autocomplete="off"></label><input id="byname" placeholder="أو دور باسم الصنف" autocomplete="off" style="margin-top:10px"><div id="hits"></div></div>
  <div class="box"><table><thead><tr><th>الصنف</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th><th></th></tr></thead><tbody id="cart"></tbody></table></div>
  <div class="box grid">
   <label>خصم على الفاتورة (ج.م)<input id="disc" type="number" min="0" value="0"></label>
@@ -120,7 +120,7 @@ body.seller .own{display:none}
  <button id="reprint" hidden>اطبع آخر فاتورة تاني</button>
 </section>
 <section id="inv">
- <div class="box grid"><label>رقم الفاتورة أو موبايل العميل<input id="q" inputmode="numeric"></label><button id="go">دوّر</button></div>
+ <div class="box grid"><label>رقم الفاتورة أو موبايل العميل<input id="q" inputmode="numeric"></label><label>أو يوم معين<input id="fd" type="date"></label><button id="go">دوّر</button><button id="td">النهارده</button><button id="yd">امبارح</button><button id="all">آخر 20</button></div>
  <div class="box"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>الأصناف</th><th>المطلوب</th><th></th></tr></thead><tbody id="found"></tbody></table></div>
  <div class="box" id="rbox" hidden><h3 id="rtitle"></h3><div id="rlines"></div><label>رد الفلوس<select id="rmethod"><option>كاش</option><option>فيزا</option><option>إنستاباي</option><option>محفظة</option></select></label><p><button id="rgo">أكد المرتجع واطبع</button></p></div>
 </section>
@@ -181,17 +181,32 @@ const discount=()=>Math.min(Math.max(+$('disc').value||0,0),sum());
 function drawCart(){
   $('cart').innerHTML=cart.map((i,x)=>`<tr><td>${esc(i.name)} ${esc(i.size)}</td><td>${i.price}</td><td><input type="number" min="1" max="${i.qty}" value="${i.n}" data-n="${x}"></td><td>${i.price*i.n}</td><td><button data-del="${x}">شيل</button></td></tr>`).join('');
   $('total').textContent=`${sum()-discount()} ج.م`;
+  saveCart();
 }
 function changed(){rid=null;drawCart()}
-$('scan').onkeydown=e=>{
-  if(e.key!=='Enter'||busy)return;
-  const code=e.target.value.trim();e.target.value='';
-  const p=products.find(p=>p.code===code);
-  if(!p)return say('الكود ده مش موجود: '+code,true);
-  const i=cart.find(i=>i.code===code);
-  if((i?i.n:0)>=p.qty)return say('الكمية في المخزون خلصت',true);
-  i?i.n++:cart.push({...p,n:1});say('');changed();
+let audio;
+function beep(ok){try{audio=audio||new AudioContext();const o=audio.createOscillator();o.type=ok?'sine':'square';o.frequency.value=ok?1200:220;o.connect(audio.destination);o.start();o.stop(audio.currentTime+(ok?.08:.35))}catch(e){}}
+function addCode(code){
+  if(busy)return;
+  const p=products.find(p=>p.code===code),i=cart.find(i=>i.code===code);
+  if(!p){beep(false);return say('الكود ده مش موجود: '+code,true)}
+  if((i?i.n:0)>=p.qty){beep(false);return say('الكمية في المخزون خلصت',true)}
+  i?i.n++:cart.push({...p,n:1});beep(true);say('');changed();
+}
+$('scan').onkeydown=e=>{if(e.key!=='Enter'||busy)return;const c=e.target.value.trim();e.target.value='';addCode(c)};
+$('byname').oninput=e=>{
+  const q=e.target.value.trim().toLowerCase();
+  $('hits').innerHTML=q?products.filter(p=>p.qty>0&&p.name.toLowerCase().includes(q)).slice(0,8).map(p=>`<button style="margin:6px 0 0 6px" data-add="${p.code}">${esc(p.name)} ${esc(p.size)} ${esc(p.color)} — ${p.price}</button>`).join(''):'';
 };
+$('hits').onclick=e=>{const c=e.target.dataset.add;if(c){addCode(c);$('byname').value='';$('hits').innerHTML='';$('scan').focus()}};
+function saveCart(){try{localStorage.setItem('cart',JSON.stringify({rid,items:cart.map(i=>({code:i.code,n:i.n})),disc:$('disc').value,phone:$('phone').value,method:$('method').value}))}catch(e){}}
+function restoreCart(){
+  try{const c=JSON.parse(localStorage.getItem('cart'));if(!c||!c.items.length)return;
+    cart=c.items.map(i=>{const p=products.find(p=>p.code===i.code);return p&&p.qty>0?{...p,n:Math.min(i.n,p.qty)}:null}).filter(Boolean);
+    rid=c.rid;$('disc').value=c.disc;$('phone').value=c.phone;$('method').value=c.method;drawCart();
+  }catch(e){}
+}
+$('phone').oninput=$('method').onchange=saveCart;
 $('cart').onchange=e=>{const i=cart[e.target.dataset.n];i.n=Math.min(Math.max(Math.floor(+e.target.value)||1,1),i.qty);changed()};
 $('disc').oninput=changed;
 $('find').oninput=drawList;
@@ -207,27 +222,32 @@ function receipt(s){
 }
 $('pay').onclick=()=>run(async()=>{
   if(!cart.length)throw Error('الفاتورة فاضية');
-  rid=rid||String(Date.now())+Math.random();
+  rid=rid||String(Date.now())+Math.random();saveCart();
   last=await api('sale',{rid,items:cart.map(i=>({code:i.code,n:i.n})),discount:discount(),method:$('method').value,phone:$('phone').value});
   cart=[];rid=null;$('disc').value=0;$('phone').value='';drawCart();
   $('reprint').hidden=false;receipt(last);
   await load();
 });
 let found=[];
-$('go').onclick=()=>run(async()=>{
-  const q=$('q').value.trim();if(!q)throw Error('اكتب رقم الفاتورة أو الموبايل');
-  $('found').innerHTML='';
-  found=(await api('find',{q})).invoices;
-  if(!found.length)return say('مفيش فاتورة بالرقم ده',true);
-  $('found').innerHTML=found.map((v,x)=>`<tr><td>${esc(v.invoice)}</td><td>${esc(v.date)}</td><td>${v.lines.map(l=>esc(l.name)+' × '+l.n).join('<br>')}</td><td>${v.total}</td><td><button data-i="${x}">اطبع</button> ${v.left.length?`<button data-r="${x}">مرتجع</button>`:''}</td></tr>`).join('');
-});
+async function search(){
+  $('found').innerHTML='';$('rbox').hidden=true;
+  found=(await api('find',{q:$('q').value.trim(),date:$('fd').value})).invoices;
+  if(!found.length)return say('مفيش فواتير',true);
+  $('found').innerHTML=found.map((v,x)=>`<tr><td>${esc(v.invoice)}${v.returned?'<br><b class="low">فيها مرتجع</b>':''}</td><td>${esc(v.date)}<br>${esc(v.pay)}</td><td>${v.lines.map(l=>esc(l.name)+' × '+l.n).join('<br>')}</td><td>${v.total}</td><td><button data-i="${x}">اطبع</button> ${v.left.length?`<button data-r="${x}">مرتجع</button>`:''}</td></tr>`).join('');
+}
+$('go').onclick=()=>run(search);
+$('fd').onchange=()=>{$('q').value=''};
+$('q').oninput=()=>{$('fd').value=''};
+const byDay=ago=>{const d=new Date(Date.now()-ago*864e5);$('q').value='';$('fd').value=d.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});run(search)};
+$('td').onclick=()=>byDay(0);$('yd').onclick=()=>byDay(1);
+$('all').onclick=()=>{$('q').value=$('fd').value='';run(search)};
 $('q').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
 let back=null,backId=null;
 $('rgo').onclick=()=>run(async()=>{
   const items=[...document.querySelectorAll('[data-code]')].map(i=>({code:i.dataset.code,n:+i.value})).filter(i=>i.n>0);
   if(!items.length)throw Error('حدد الكمية المرتجعة');
   const r=await api('ret',{rid:backId,invoice:back.invoice,items,method:$('rmethod').value});
-  $('rbox').hidden=true;$('found').innerHTML='';receipt(r);await load();say(`رجّع للعميل ${-r.total} ج.م`);
+  receipt(r);await load();await search();say(`رجّع للعميل ${-r.total} ج.م`);
 });
 $('show').onclick=()=>run(async()=>{
   const r=await api('report',{period:$('period').value});
@@ -271,8 +291,9 @@ document.querySelector('header').onclick=e=>{
   const t=e.target.dataset.t;if(!t)return;
   document.querySelectorAll('section,header button').forEach(el=>el.classList.toggle('on',el.id===t||el.dataset.t===t));
   if(t==='sell')$('scan').focus();
+  if(t==='inv')run(search);
 };
-$('login').onsubmit=e=>{e.preventDefault();run(async()=>{await load();document.body.classList.remove('locked');$('scan').focus()})};
+$('login').onsubmit=e=>{e.preventDefault();run(async()=>{await load();document.body.classList.remove('locked');restoreCart();$('scan').focus()})};
 $('key').focus();
 </script>
 </body>
