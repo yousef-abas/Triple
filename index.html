@@ -120,18 +120,30 @@ td{border-bottom:1px dashed #c9a15f80}
 }
 @media screen and (max-width:800px){header{position:static}h1{font-size:28px;margin-inline-end:8px}main{padding:16px 10px}}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;500;700;800&family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
+<style>
+body,button,input,select,th,header button,#out h2{font-family:Alexandria,Tahoma,sans-serif}
+h1,#login h2{font-family:Cinzel,Georgia,serif;font-style:normal;font-weight:900;text-transform:uppercase;letter-spacing:6px;line-height:1.1}
+h1{font-size:34px}#login h2{font-size:42px;margin:0}
+.total{font-family:Alexandria,sans-serif}
+.brand{text-align:center;margin-inline-end:28px}.brand h1,.brand .logo{margin:0 auto}
+.slogan{font:300 13px Alexandria,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;color:#e9d6a8}
+.slogan::before,.slogan::after{content:"";width:28px;height:1px;background:#c9a15f}
+#login .slogan{color:#6f6a5e;margin:6px 0 24px;font-size:15px}
+@media(max-width:800px){h1{font-size:24px;letter-spacing:3px}}
+</style>
 <style id="page"></style>
 </head>
 <body class="locked">
 <header>
- <img class="logo" src="logo.png" alt="Triple" onerror="this.remove()"><h1>Triple</h1>
+ <div class="brand"><img class="logo" src="logo.png" alt="Triple" onerror="this.remove()"><h1>Triple</h1><div class="slogan">أناقة الراجل الشيك</div></div>
  <button data-t="sell" class="on">البيع</button>
  <button data-t="inv">الفواتير</button>
  <button data-t="rep">التقارير</button>
  <button data-t="items">الأصناف والمخزون</button>
 </header>
 <div id="msg" role="status"></div>
-<form id="login"><img class="logo" src="logo.png" alt="Triple" onerror="this.remove()"><h2>Triple</h2><label>الرقم السري<input id="key" type="password" autocomplete="off" required></label><button>دخول</button></form>
+<form id="login"><img class="logo" src="logo.png" alt="Triple" onerror="this.remove()"><h2>Triple</h2><div class="slogan">أناقة الراجل الشيك</div><label>الرقم السري<input id="key" type="password" autocomplete="off" required></label><button>دخول</button></form>
 <main>
 <section id="sell" class="on">
  <div class="box"><label>اعمل سكان للباركود (أو اكتب الكود واضغط Enter)<input id="scan" inputmode="numeric" autocomplete="off"></label><input id="byname" placeholder="أو دور باسم الصنف" autocomplete="off" style="margin-top:10px"><div id="hits"></div></div>
@@ -244,7 +256,7 @@ function fillPrint(html,size){
 }
 const brand=text=>document.querySelector('.logo')?'<img src="logo.png">':text;
 function receipt(s){
-  fillPrint(`<div class="receipt">${brand('<h2>Triple</h2>')}<p><b style="font-size:14pt">فاتورة رقم ${s.invoice}</b><br>${esc(s.date)}</p><table>${s.lines.map(l=>`<tr><td>${esc(l.name)} ${esc(l.size)}</td><td>${l.n} × ${l.price}</td></tr>`).join('')}</table><p>الخصم: ${s.discount}<br><b>المطلوب: ${s.total} ج.م</b></p><p>شكرًا لزيارتكم</p></div>`,'80mm auto');
+  fillPrint(`<div class="receipt">${brand('<h2>TRIPLE</h2>')}<p>أناقة الراجل الشيك</p><p><b style="font-size:14pt">فاتورة رقم ${s.invoice}</b><br>${esc(s.date)}</p><table>${s.lines.map(l=>`<tr><td>${esc(l.name)} ${esc(l.size)}</td><td>${l.n} × ${l.price}</td></tr>`).join('')}</table><p>الخصم: ${s.discount}<br><b>المطلوب: ${s.total} ج.م</b></p><p>شكرًا لزيارتكم</p></div>`,'80mm auto');
   window.print();
 }
 $('pay').onclick=()=>run(async()=>{
