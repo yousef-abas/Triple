@@ -29,6 +29,8 @@ td input{width:70px}
 #msg{min-height:24px;padding:4px 16px;font-weight:700}
 .low{color:var(--bad);font-weight:700}
 #print{display:none}
+body.locked header,body.locked main{display:none}
+#login{display:none;max-width:320px;margin:18vh auto 8px;text-align:center}body.locked #login{display:block}#login input{margin:10px 0}
 @media print{
  body{background:#fff}header,main,#msg{display:none}
  #print{display:block;color:#000}
@@ -39,14 +41,14 @@ td input{width:70px}
 </style>
 <style id="page"></style>
 </head>
-<body>
+<body class="locked">
 <header>
  <h1>Triple</h1>
  <button data-t="sell" class="on">البيع</button>
  <button data-t="items">الأصناف والمخزون</button>
- <button data-t="set">الإعدادات</button>
 </header>
 <div id="msg" role="status"></div>
+<form id="login"><h2>Triple</h2><label>الرقم السري<input id="key" type="password" autocomplete="off" required></label><button>دخول</button></form>
 <main>
 <section id="sell" class="on">
  <div class="box"><label>اعمل سكان للباركود (أو اكتب الكود واضغط Enter)<input id="scan" inputmode="numeric" autocomplete="off"></label></div>
@@ -74,27 +76,18 @@ td input{width:70px}
  <div class="box"><input id="find" placeholder="دوّر بالاسم أو الكود">
   <table><thead><tr><th>الكود</th><th>الصنف</th><th>السعر</th><th>المخزون</th><th>عدد الليبلات</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
 </section>
-<section id="set">
- <div class="box">
-  <label>رابط Web App من Apps Script<input id="url" dir="ltr"></label>
-  <label>الرقم السري (نفس KEY اللي في الكود)<input id="key" type="password" dir="ltr"></label>
-  <p><button id="save">احفظ واتصل</button></p>
- </div>
-</section>
 </main>
 <div id="print"></div>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
-const put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const URL_GS='https://script.google.com/macros/s/AKfycbzl1_VYuzD_POEW7x5uvpIHWWMlEzdnxhiLKs4k1ZckXNJ6jsN_TOliBpiBXbjvwTTDSA/exec';
+try{localStorage.removeItem('key');localStorage.removeItem('url')}catch(e){}
 let products=[],cart=[],last=null,rid=null,busy=false;
-$('url').value=get('url')||'https://script.google.com/macros/s/AKfycbzl1_VYuzD_POEW7x5uvpIHWWMlEzdnxhiLKs4k1ZckXNJ6jsN_TOliBpiBXbjvwTTDSA/exec';$('key').value=get('key');
 
 function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'low':''}
 async function api(action,data={}){
-  if(!$('url').value)throw Error('حط رابط الشيت في الإعدادات الأول');
-  const r=await fetch($('url').value.trim(),{method:'POST',body:JSON.stringify({action,key:$('key').value,...data})});
+  const r=await fetch(URL_GS,{method:'POST',body:JSON.stringify({action,key:$('key').value,...data})});
   const j=await r.json();
   if(j.error)throw Error(j.error);
   return j;
@@ -173,9 +166,8 @@ document.querySelector('header').onclick=e=>{
   document.querySelectorAll('section,header button').forEach(el=>el.classList.toggle('on',el.id===t||el.dataset.t===t));
   if(t==='sell')$('scan').focus();
 };
-$('save').onclick=()=>{put('url',$('url').value);put('key',$('key').value);run(async()=>{await load();say('اتوصلنا بالشيت')})};
-if($('key').value)run(load);
-$('scan').focus();
+$('login').onsubmit=e=>{e.preventDefault();run(async()=>{await load();document.body.classList.remove('locked');$('scan').focus()})};
+$('key').focus();
 </script>
 </body>
 </html>
