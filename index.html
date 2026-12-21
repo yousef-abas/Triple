@@ -93,6 +93,33 @@ body.seller .own{display:none}
 #sizes:empty{display:none}
 #print img{display:block;margin:auto;max-width:40mm;max-height:20mm}#print .label img{max-height:4mm}
 </style>
+<style>
+@media screen{
+body{padding:0;min-height:100vh;background:#0d1830 repeating-linear-gradient(90deg,transparent 0 17px,#ffffff0d 17px 18px)}
+header{position:sticky;top:0;inset:0 0 auto;z-index:4;width:auto;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;padding:12px;background:#0a1327;border-bottom:1px solid var(--brass);box-shadow:0 4px 0 #0a1327,0 5px 0 #c9a15f66,0 16px 30px -12px #000a}
+h1{font-size:36px;margin:0;margin-inline-end:28px;padding:0 6px;border:0}
+header .logo{max-height:48px;margin:0;margin-inline-end:28px}
+header button{text-align:center;border-radius:30px;padding:8px 20px;font-size:16px}
+main{padding:34px 20px}
+.box{position:relative;background:var(--ivory);border-radius:12px;padding:24px;outline:1px dashed #c9a15f;outline-offset:-8px;box-shadow:0 22px 44px -20px #000b}
+#sell>:nth-child(3){background:var(--ivory);border:0;outline:0;border-radius:6px;padding:58px 24px 26px;clip-path:polygon(16% 0,84% 0,100% 40px,100% 100%,0 100%,0 40px)}
+#sell>:nth-child(3)::before{content:"";position:absolute;top:16px;left:calc(50% - 10px);width:20px;height:20px;border-radius:50%;background:#0d1830;box-shadow:0 0 0 5px var(--brass)}
+#sell>:nth-child(3) label{color:var(--mute)}
+.total{color:#0d1830;border-block:2px dashed var(--brass);font-family:"Bodoni Moda",Cairo,serif}
+#sell>p{color:#f4dfae;font-size:17px}
+#reprint,#pay{background:linear-gradient(110deg,#b98d48,#ecd39a,#b98d48);color:#0d1830}
+main button{border-radius:30px}
+input,select{border-radius:8px;border-bottom:2px solid var(--brass)}
+table{border-collapse:separate;border-spacing:0}
+th{background:#0d1830;color:#f4dfae;border:0;padding:12px}
+th:first-child{border-radius:0 10px 10px 0}th:last-child{border-radius:10px 0 0 10px}
+td{border-bottom:1px dashed #c9a15f80}
+#out h2{font-family:"Reem Kufi",Cairo,sans-serif;border-bottom:2px solid var(--brass);padding-bottom:8px}
+#msg{background:var(--ivory);color:#0d1830;border:2px solid var(--brass)}
+#msg.low{background:var(--bad);color:#fff}
+}
+@media screen and (max-width:800px){header{position:static}h1{font-size:28px;margin-inline-end:8px}main{padding:16px 10px}}
+</style>
 <style id="page"></style>
 </head>
 <body class="locked">
