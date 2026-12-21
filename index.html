@@ -140,6 +140,7 @@ h1{font-size:34px}#login h2{font-size:42px;margin:0}
  <button data-t="sell" class="on">البيع</button>
  <button data-t="inv">الفواتير</button>
  <button data-t="rep">التقارير</button>
+ <button data-t="short">النواقص</button>
  <button data-t="items">الأصناف والمخزون</button>
 </header>
 <div id="msg" role="status"></div>
@@ -167,6 +168,9 @@ h1{font-size:34px}#login h2{font-size:42px;margin:0}
  <div class="box grid"><label>الفترة<select id="period"><option value="day">قفل اليوم</option><option value="month" class="own">الشهر</option></select></label><button id="show">اعرض</button></div>
  <div class="box" id="out">اختار الفترة واضغط اعرض</div>
 </section>
+<section id="short">
+ <div class="box"><p>الطلب المقترح = مبيعات آخر 30 يوم + الحد الأدنى − الموجود</p><table><thead><tr><th>الصنف</th><th>الموجود</th><th>الحد الأدنى</th><th>اتباع في 30 يوم</th><th>اطلب</th></tr></thead><tbody id="need"></tbody></table><p><button id="pneed">اطبع القايمة</button></p></div>
+</section>
 <section id="items">
  <div class="box grid own">
   <label>اسم الصنف<input id="name"></label>
@@ -177,6 +181,7 @@ h1{font-size:34px}#login h2{font-size:42px;margin:0}
   <label>سعر البيع<input id="price" type="number" min="1"></label>
   <label>سعر الشراء<input id="cost" type="number" min="0"></label>
   <label>الكمية (في التعديل: كمية تضاف)<input id="qty" type="number" min="0" value="1"></label>
+  <label>الحد الأدنى للتنبيه<input id="min" type="number" min="0" value="2"></label>
   <button id="add">احفظ الصنف</button>
  </div>
  <div class="box"><input id="find" placeholder="دوّر بالاسم أو الكود">
@@ -211,9 +216,15 @@ async function load(){
   $('day').textContent=`مبيعات النهارده: ${j.today} ج.م`;
   drawList();
 }
+const needed=()=>products.filter(p=>p.qty<=p.min).map(p=>({...p,order:Math.max(p.sold+p.min-p.qty,1)})).sort((a,b)=>a.qty-b.qty||b.sold-a.sold);
+const title=p=>`${esc(p.name)} ${esc(p.size)} ${esc(p.color)}`;
+function drawNeed(){
+  $('need').innerHTML=needed().map(p=>`<tr><td>${title(p)}</td><td class="${p.qty?'':'low'}">${p.qty||'خلصان'}</td><td>${p.min}</td><td>${p.sold}</td><td><b>${p.order}</b></td></tr>`).join('')||'<tr><td colspan="5">مفيش نواقص</td></tr>';
+}
 function drawList(){
+  drawNeed();
   const q=$('find').value.trim();
-  $('list').innerHTML=products.filter(p=>(p.code+p.name).includes(q)).map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)} ${esc(p.size)} ${esc(p.color)}</td><td>${p.price}</td><td class="${p.qty<=2?'low':''}">${p.qty}</td><td><input type="number" min="1" value="${Math.max(p.qty,1)}" id="n${p.code}"></td><td><button data-label="${p.code}">اطبع باركود</button> <button class="own" data-edit="${p.code}">تعديل</button> <button class="own" style="background:var(--bad)" data-rm="${p.code}">مسح</button></td></tr>`).join('');
+  $('list').innerHTML=products.filter(p=>(p.code+p.name).includes(q)).map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)} ${esc(p.size)} ${esc(p.color)}</td><td>${p.price}</td><td class="${p.qty<=p.min?'low':''}">${p.qty}</td><td><input type="number" min="1" value="${Math.max(p.qty,1)}" id="n${p.code}"></td><td><button data-label="${p.code}">اطبع باركود</button> <button class="own" data-edit="${p.code}">تعديل</button> <button class="own" style="background:var(--bad)" data-rm="${p.code}">مسح</button></td></tr>`).join('');
 }
 const sum=()=>cart.reduce((s,i)=>s+i.price*i.n,0);
 const discount=()=>Math.min(Math.max(+$('disc').value||0,0),sum());
@@ -309,12 +320,17 @@ $('add').onclick=()=>run(async()=>{
   item.sizes=[...document.querySelectorAll('[data-size]')].map(i=>({size:i.dataset.size,qty:i.value}));
   if(!item.name||!(+item.price>0))throw Error('اكتب اسم الصنف وسعر البيع');
   const j=await api(editing?'edit':'add',{item,rid:String(Date.now())+Math.random()});
-  editing=null;$('sizes').innerHTML='';$('add').textContent='احفظ الصنف';$('qty').value=1;
+  editing=null;$('sizes').innerHTML='';$('add').textContent='احفظ الصنف';$('qty').value=1;$('min').value=2;
   ['name','size','color','price','cost'].forEach(k=>$(k).value='');
   await load();say('اتحفظ بكود '+j.code);
 });
 let editing=null;
-const F=['name','cat','size','color','price','cost','qty'];
+const F=['name','cat','size','color','price','cost','qty','min'];
+$('pneed').onclick=()=>{
+  if(!needed().length)return say('مفيش نواقص تتطبع',true);
+  fillPrint(`<div class="receipt"><h3>نواقص Triple</h3><table>${needed().map(p=>`<tr><td>${title(p)}</td><td>موجود ${p.qty}</td><td>اطلب ${p.order}</td></tr>`).join('')}</table></div>`,'80mm auto');
+  window.print();
+};
 $('list').onclick=e=>{
   const rm=products.find(p=>p.code===e.target.dataset.rm);
   if(rm){
@@ -341,6 +357,7 @@ document.querySelector('header').onclick=e=>{
   document.querySelectorAll('section,header button').forEach(el=>el.classList.toggle('on',el.id===t||el.dataset.t===t));
   if(t==='sell')$('scan').focus();
   if(t==='inv')run(search);
+  if(t==='short')run(load);
 };
 $('login').onsubmit=e=>{e.preventDefault();run(async()=>{await load();document.body.classList.remove('locked');restoreCart();$('scan').focus()})};
 $('key').focus();
