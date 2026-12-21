@@ -63,6 +63,7 @@ body.locked #login{display:block;width:min(340px,90vw);background:#fff;padding:3
 <header>
  <h1>Triple</h1>
  <button data-t="sell" class="on">البيع</button>
+ <button data-t="inv">الفواتير</button>
  <button data-t="items">الأصناف والمخزون</button>
 </header>
 <div id="msg" role="status"></div>
@@ -79,6 +80,10 @@ body.locked #login{display:block;width:min(340px,90vw);background:#fff;padding:3
  </div>
  <p id="day"></p>
  <button id="reprint" hidden>اطبع آخر فاتورة تاني</button>
+</section>
+<section id="inv">
+ <div class="box grid"><label>رقم الفاتورة أو موبايل العميل<input id="q" inputmode="numeric"></label><button id="go">دوّر</button></div>
+ <div class="box"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>الأصناف</th><th>المطلوب</th><th></th></tr></thead><tbody id="found"></tbody></table></div>
 </section>
 <section id="items">
  <div class="box grid">
@@ -151,7 +156,7 @@ function fillPrint(html,size){
   $('print').innerHTML=html;
 }
 function receipt(s){
-  fillPrint(`<div class="receipt"><h2>Triple</h2><p>ملابس رجالي</p><p>فاتورة ${s.invoice}<br>${esc(s.date)}</p><table>${s.lines.map(l=>`<tr><td>${esc(l.name)} ${esc(l.size)}</td><td>${l.n} × ${l.price}</td></tr>`).join('')}</table><p>الخصم: ${s.discount}<br><b>المطلوب: ${s.total} ج.م</b></p><p>شكرًا لزيارتكم</p></div>`,'80mm auto');
+  fillPrint(`<div class="receipt"><h2>Triple</h2><p><b style="font-size:14pt">فاتورة رقم ${s.invoice}</b><br>${esc(s.date)}</p><table>${s.lines.map(l=>`<tr><td>${esc(l.name)} ${esc(l.size)}</td><td>${l.n} × ${l.price}</td></tr>`).join('')}</table><p>الخصم: ${s.discount}<br><b>المطلوب: ${s.total} ج.م</b></p><p>شكرًا لزيارتكم</p></div>`,'80mm auto');
   window.print();
 }
 $('pay').onclick=()=>run(async()=>{
@@ -162,6 +167,16 @@ $('pay').onclick=()=>run(async()=>{
   $('reprint').hidden=false;receipt(last);
   await load();
 });
+let found=[];
+$('go').onclick=()=>run(async()=>{
+  const q=$('q').value.trim();if(!q)throw Error('اكتب رقم الفاتورة أو الموبايل');
+  $('found').innerHTML='';
+  found=(await api('find',{q})).invoices;
+  if(!found.length)return say('مفيش فاتورة بالرقم ده',true);
+  $('found').innerHTML=found.map((v,x)=>`<tr><td>${esc(v.invoice)}</td><td>${esc(v.date)}</td><td>${v.lines.map(l=>esc(l.name)+' × '+l.n).join('<br>')}</td><td>${v.total}</td><td><button data-i="${x}">اطبع</button></td></tr>`).join('');
+});
+$('q').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+$('found').onclick=e=>{const x=e.target.dataset.i;if(x!==undefined)receipt(found[x])};
 $('reprint').onclick=()=>receipt(last);
 $('add').onclick=()=>run(async()=>{
   const item={};['name','cat','size','color','price','cost','qty'].forEach(k=>item[k]=$(k).value.trim());
