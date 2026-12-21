@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Triple — نظام المحل</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
+<style>
+:root{--ink:#17233b;--bg:#eef0f3;--card:#fff;--tan:#a8743a;--line:#d5d9e0;--bad:#b3261e;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--ink);color:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:4px solid var(--tan)}
+h1{margin:0 0 0 24px;font:700 28px Georgia,serif;direction:ltr}
+button{font:inherit;padding:9px 16px;border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer;border-radius:3px}
+button:disabled{opacity:.5}
+header button{border-color:transparent}
+header button.on{background:var(--tan)}
+main{max-width:1000px;margin:auto;padding:16px}
+section{display:none}section.on{display:block}
+.box{background:var(--card);border:1px solid var(--line);padding:16px;margin-bottom:14px;overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end}
+label{display:block;font-size:14px}
+input,select{font:inherit;width:100%;padding:9px;border:1px solid var(--line);border-radius:3px}
+#scan{font-size:22px;border:2px solid var(--tan)}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px;border-bottom:1px solid var(--line);text-align:right}
+td input{width:70px}
+.total{font-size:30px;font-weight:700}
+#msg{min-height:24px;padding:4px 16px;font-weight:700}
+.low{color:var(--bad);font-weight:700}
+#print{display:none}
+@media print{
+ body{background:#fff}header,main,#msg{display:none}
+ #print{display:block;color:#000}
+ .label{width:50mm;height:25mm;overflow:hidden;text-align:center;font-size:8pt;page-break-after:always}
+ .label svg{width:46mm;height:14mm;display:block;margin:auto}
+ .receipt{width:72mm;font-size:10pt;text-align:center;padding:2mm}
+}
+</style>
+<style id="page"></style>
+</head>
+<body>
+<header>
+ <h1>Triple</h1>
+ <button data-t="sell" class="on">البيع</button>
+ <button data-t="items">الأصناف والمخزون</button>
+ <button data-t="set">الإعدادات</button>
+</header>
+<div id="msg" role="status"></div>
+<main>
+<section id="sell" class="on">
+ <div class="box"><label>اعمل سكان للباركود (أو اكتب الكود واضغط Enter)<input id="scan" inputmode="numeric" autocomplete="off"></label></div>
+ <div class="box"><table><thead><tr><th>الصنف</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th><th></th></tr></thead><tbody id="cart"></tbody></table></div>
+ <div class="box grid">
+  <label>خصم على الفاتورة (ج.م)<input id="disc" type="number" min="0" value="0"></label>
+  <label>موبايل العميل (اختياري)<input id="phone" inputmode="tel"></label>
+  <div class="total" id="total">0 ج.م</div>
+  <button id="pay">سجّل البيع واطبع الفاتورة</button>
+ </div>
+ <p id="day"></p>
+ <button id="reprint" hidden>اطبع آخر فاتورة تاني</button>
+</section>
+<section id="items">
+ <div class="box grid">
+  <label>اسم الصنف<input id="name"></label>
+  <label>النوع<select id="cat"><option>قميص</option><option>تيشيرت</option><option>بنطلون</option><option>جاكيت</option><option>بدلة</option><option>حذاء</option><option>إكسسوار</option></select></label>
+  <label>المقاس<input id="size"></label>
+  <label>اللون<input id="color"></label>
+  <label>سعر البيع<input id="price" type="number" min="1"></label>
+  <label>سعر الشراء<input id="cost" type="number" min="0"></label>
+  <label>الكمية<input id="qty" type="number" min="0" value="1"></label>
+  <button id="add">احفظ الصنف</button>
+ </div>
+ <div class="box"><input id="find" placeholder="دوّر بالاسم أو الكود">
+  <table><thead><tr><th>الكود</th><th>الصنف</th><th>السعر</th><th>المخزون</th><th>عدد الليبلات</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
+</section>
+<section id="set">
+ <div class="box">
+  <label>رابط Web App من Apps Script<input id="url" dir="ltr"></label>
+  <label>الرقم السري (نفس KEY اللي في الكود)<input id="key" type="password" dir="ltr"></label>
+  <p><button id="save">احفظ واتصل</button></p>
+ </div>
+</section>
+</main>
+<div id="print"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+const put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let products=[],cart=[],last=null,rid=null,busy=false;
+$('url').value=get('url');$('key').value=get('key');
+
+function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'low':''}
+async function api(action,data={}){
+  if(!$('url').value)throw Error('حط رابط الشيت في الإعدادات الأول');
+  const r=await fetch($('url').value.trim(),{method:'POST',body:JSON.stringify({action,key:$('key').value,...data})});
+  const j=await r.json();
+  if(j.error)throw Error(j.error);
+  return j;
+}
+async function run(fn){
+  if(busy)return; busy=true;say('لحظة...');
+  document.querySelectorAll('main button').forEach(b=>b.disabled=true);
+  try{say('');await fn()}
+  catch(e){say(e.message==='Failed to fetch'?'مفيش اتصال بالشيت، راجع النت والرابط':e.message,true)}
+  busy=false;document.querySelectorAll('main button').forEach(b=>b.disabled=false);
+}
+async function load(){
+  const j=await api('load');products=j.products;
+  $('day').textContent=`مبيعات النهارده: ${j.today} ج.م`;
+  drawList();
+}
+function drawList(){
+  const q=$('find').value.trim();
+  $('list').innerHTML=products.filter(p=>(p.code+p.name).includes(q)).map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)} ${esc(p.size)} ${esc(p.color)}</td><td>${p.price}</td><td class="${p.qty<=2?'low':''}">${p.qty}</td><td><input type="number" min="1" value="${Math.max(p.qty,1)}" id="n${p.code}"></td><td><button data-label="${p.code}">اطبع باركود</button></td></tr>`).join('');
+}
+const sum=()=>cart.reduce((s,i)=>s+i.price*i.n,0);
+const discount=()=>Math.min(Math.max(+$('disc').value||0,0),sum());
+function drawCart(){
+  $('cart').innerHTML=cart.map((i,x)=>`<tr><td>${esc(i.name)} ${esc(i.size)}</td><td>${i.price}</td><td><input type="number" min="1" max="${i.qty}" value="${i.n}" data-n="${x}"></td><td>${i.price*i.n}</td><td><button data-del="${x}">شيل</button></td></tr>`).join('');
+  $('total').textContent=`${sum()-discount()} ج.م`;
+}
+function changed(){rid=null;drawCart()}
+$('scan').onkeydown=e=>{
+  if(e.key!=='Enter'||busy)return;
+  const code=e.target.value.trim();e.target.value='';
+  const p=products.find(p=>p.code===code);
+  if(!p)return say('الكود ده مش موجود: '+code,true);
+  const i=cart.find(i=>i.code===code);
+  if((i?i.n:0)>=p.qty)return say('الكمية في المخزون خلصت',true);
+  i?i.n++:cart.push({...p,n:1});say('');changed();
+};
+$('cart').onchange=e=>{const i=cart[e.target.dataset.n];i.n=Math.min(Math.max(Math.floor(+e.target.value)||1,1),i.qty);changed()};
+$('disc').oninput=changed;
+$('find').oninput=drawList;
+
+function print(html,size){
+  $('page').textContent=`@page{size:${size};margin:0}`;
+  $('print').innerHTML=html;
+}
+function receipt(s){
+  print(`<div class="receipt"><h2>Triple</h2><p>ملابس رجالي</p><p>فاتورة ${s.invoice}<br>${esc(s.date)}</p><table>${s.lines.map(l=>`<tr><td>${esc(l.name)} ${esc(l.size)}</td><td>${l.n} × ${l.price}</td></tr>`).join('')}</table><p>الخصم: ${s.discount}<br><b>المطلوب: ${s.total} ج.م</b></p><p>شكرًا لزيارتكم</p></div>`,'80mm auto');
+  window.print();
+}
+$('pay').onclick=()=>run(async()=>{
+  if(!cart.length)throw Error('الفاتورة فاضية');
+  rid=rid||String(Date.now())+Math.random();
+  last=await api('sale',{rid,items:cart.map(i=>({code:i.code,n:i.n})),discount:discount(),phone:$('phone').value});
+  cart=[];rid=null;$('disc').value=0;$('phone').value='';drawCart();
+  $('reprint').hidden=false;receipt(last);
+  await load();
+});
+$('reprint').onclick=()=>receipt(last);
+$('add').onclick=()=>run(async()=>{
+  const item={};['name','cat','size','color','price','cost','qty'].forEach(k=>item[k]=$(k).value.trim());
+  if(!item.name||!(+item.price>0))throw Error('اكتب اسم الصنف وسعر البيع');
+  const j=await api('add',{item});
+  ['name','size','color','price','cost'].forEach(k=>$(k).value='');
+  await load();say('اتسجل بكود '+j.code);
+});
+$('list').onclick=e=>{
+  const p=products.find(p=>p.code===e.target.dataset.label);if(!p)return;
+  if(!window.JsBarcode)return say('مكتبة الباركود ماتحملتش، راجع النت',true);
+  const n=Math.min(+$('n'+p.code).value||1,200);
+  print(`<div class="label"><b>Triple</b> — ${esc(p.name)} ${esc(p.size)}<svg class="bc"></svg>${p.code} | ${p.price} ج.م</div>`.repeat(n),'50mm 25mm');
+  JsBarcode('.bc',p.code,{format:'CODE128',displayValue:false,margin:10,height:50});
+  window.print();
+};
+$('cart').onclick=e=>{const x=e.target.dataset.del;if(x!==undefined&&!busy){cart.splice(x,1);changed()}};
+document.querySelector('header').onclick=e=>{
+  const t=e.target.dataset.t;if(!t)return;
+  document.querySelectorAll('section,header button').forEach(el=>el.classList.toggle('on',el.id===t||el.dataset.t===t));
+  if(t==='sell')$('scan').focus();
+};
+$('save').onclick=()=>{put('url',$('url').value);put('key',$('key').value);run(async()=>{await load();say('اتوصلنا بالشيت')})};
+if(get('url'))run(load);
+$('scan').focus();
+</script>
+</body>
+</html>
