@@ -146,12 +146,12 @@ $('cart').onchange=e=>{const i=cart[e.target.dataset.n];i.n=Math.min(Math.max(Ma
 $('disc').oninput=changed;
 $('find').oninput=drawList;
 
-function print(html,size){
+function fillPrint(html,size){
   $('page').textContent=`@page{size:${size};margin:0}`;
   $('print').innerHTML=html;
 }
 function receipt(s){
-  print(`<div class="receipt"><h2>Triple</h2><p>ملابس رجالي</p><p>فاتورة ${s.invoice}<br>${esc(s.date)}</p><table>${s.lines.map(l=>`<tr><td>${esc(l.name)} ${esc(l.size)}</td><td>${l.n} × ${l.price}</td></tr>`).join('')}</table><p>الخصم: ${s.discount}<br><b>المطلوب: ${s.total} ج.م</b></p><p>شكرًا لزيارتكم</p></div>`,'80mm auto');
+  fillPrint(`<div class="receipt"><h2>Triple</h2><p>ملابس رجالي</p><p>فاتورة ${s.invoice}<br>${esc(s.date)}</p><table>${s.lines.map(l=>`<tr><td>${esc(l.name)} ${esc(l.size)}</td><td>${l.n} × ${l.price}</td></tr>`).join('')}</table><p>الخصم: ${s.discount}<br><b>المطلوب: ${s.total} ج.م</b></p><p>شكرًا لزيارتكم</p></div>`,'80mm auto');
   window.print();
 }
 $('pay').onclick=()=>run(async()=>{
@@ -174,7 +174,7 @@ $('list').onclick=e=>{
   const p=products.find(p=>p.code===e.target.dataset.label);if(!p)return;
   if(!window.JsBarcode)return say('مكتبة الباركود ماتحملتش، راجع النت',true);
   const n=Math.min(+$('n'+p.code).value||1,200);
-  print(`<div class="label"><b>Triple</b> — ${esc(p.name)} ${esc(p.size)}<svg class="bc"></svg>${p.code} | ${p.price} ج.م</div>`.repeat(n),'50mm 25mm');
+  fillPrint(`<div class="label"><b>Triple</b> — ${esc(p.name)} ${esc(p.size)}<svg class="bc"></svg>${p.code} | ${p.price} ج.م</div>`.repeat(n),'50mm 25mm');
   JsBarcode('.bc',p.code,{format:'CODE128',displayValue:false,margin:10,height:50});
   window.print();
 };
