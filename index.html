@@ -304,7 +304,7 @@ function receipt(s){
   fillPrint(`<div class="receipt rc">
   ${brand('<div class="rc-name">TRIPLE</div>')}
   <div class="rc-slogan">— أناقة الراجل الشيك —</div>
-  <div>الحناوي، شارع العشرين</div><div dir="ltr">01035146757</div>
+  <div>الحناوي، شارع العشرين، بجوار كافيه توينتي، برج الدوليه ٢</div><div dir="ltr">01035146757</div>
   <div class="rc-no">فاتورة رقم ${esc(s.invoice)}<small>${esc(s.date)}</small></div>
   <table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>${s.lines.map(l=>`<tr><td>${esc(l.name)} ${esc(l.size)}</td><td>${l.n}</td><td>${l.price}</td><td>${money(l.price*l.n)}</td></tr>`).join('')}</tbody></table>
   <div class="rc-row"><span>المجموع</span><span>${money(sub)} ج.م</span></div>
