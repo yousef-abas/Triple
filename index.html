@@ -144,12 +144,14 @@ h1{font-size:34px}#login h2{font-size:42px;margin:0}
 .rc-policy{border-top:1px dashed #000;margin-top:2mm;padding-top:2mm}
 .rc svg{display:block;margin:auto;max-width:60mm}
 }
+#logout{background:#7a2018 !important;font-size:14px !important}
 </style>
 <style id="page"></style>
 </head>
 <body class="locked">
 <header>
  <div class="brand"><img class="logo" src="logo.png" alt="Triple" onerror="this.remove()"><h1>Triple</h1><div class="slogan">أناقة الراجل الشيك</div></div>
+ <button id="logout" title="تسجيل خروج"></button>
  <button data-t="sell" class="on">البيع</button>
  <button data-t="inv">الفواتير</button>
  <button data-t="rep">التقارير</button>
@@ -232,6 +234,7 @@ async function run(fn){
 async function load(){
   const j=await api('load');products=j.products;
   document.body.classList.toggle('seller',!j.owner);
+  $('logout').textContent='خروج — '+(j.owner?'صاحب المحل':'البياع');
   $('day').textContent=`مبيعات النهارده: ${j.today} ج.م`;
   drawList();
 }
@@ -386,6 +389,7 @@ $('list').onclick=e=>{
 $('cart').onclick=e=>{const x=e.target.dataset.del;if(x!==undefined&&!busy){cart.splice(x,1);changed()}};
 document.querySelector('header').onclick=e=>{
   const t=e.target.dataset.t;if(!t)return;
+  ss.set('tab',t);
   document.querySelectorAll('section,header button').forEach(el=>el.classList.toggle('on',el.id===t||el.dataset.t===t));
   if(t==='sell')$('scan').focus();
   if(t==='inv')run(search);
@@ -440,7 +444,16 @@ $('capply').onclick=()=>run(async()=>{
   }
   counts={};await load();drawCount();say('اتعمل الجرد');
 });
-$('login').onsubmit=e=>{e.preventDefault();run(async()=>{await load();document.body.classList.remove('locked');restoreCart();$('scan').focus()})};
+const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
+async function enter(){
+  await load();ss.set('key',$('key').value);
+  document.body.classList.remove('locked');restoreCart();
+  const t=ss.get('tab'),b=t&&document.querySelector(`header [data-t="${t}"]`);
+  b&&getComputedStyle(b).display!=='none'?b.click():$('scan').focus();
+}
+$('login').onsubmit=e=>{e.preventDefault();run(enter)};
+$('logout').onclick=()=>{ss.del('key');ss.del('tab');location.reload()};
+if(ss.get('key')){$('key').value=ss.get('key');run(enter).then(()=>{if(document.body.classList.contains('locked')){ss.del('key');$('key').value=''}})}
 $('key').focus();
 </script>
 </body>
