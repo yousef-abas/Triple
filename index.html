@@ -145,6 +145,7 @@ h1{font-size:34px}#login h2{font-size:42px;margin:0}
 .rc svg{display:block;margin:auto;max-width:60mm}
 }
 #logout{background:#7a2018 !important;font-size:14px !important}
+body.resuming #login{display:none !important}
 </style>
 <style id="page"></style>
 </head>
@@ -453,7 +454,18 @@ async function enter(){
 }
 $('login').onsubmit=e=>{e.preventDefault();run(enter)};
 $('logout').onclick=()=>{ss.del('key');ss.del('tab');location.reload()};
-if(ss.get('key')){$('key').value=ss.get('key');run(enter).then(()=>{if(document.body.classList.contains('locked')){ss.del('key');$('key').value=''}})}
+if(ss.get('key')){(async()=>{
+  $('key').value=ss.get('key');document.body.classList.add('resuming');busy=true;
+  for(let i=0;i<3;i++){
+    try{say('جاري الدخول...');await enter();break}
+    catch(e){
+      if(e.message==='الرقم السري غلط'){ss.del('key');ss.del('tab');$('key').value='';say(e.message,true);break}
+      if(i<2){say('بحاول تاني...');await new Promise(r=>setTimeout(r,2500))}
+      else{$('key').value='';say('الاتصال بالشيت بطيء، اكتب الرقم السري للدخول',true)}
+    }
+  }
+  busy=false;document.body.classList.remove('resuming');
+})()}
 $('key').focus();
 </script>
 </body>
