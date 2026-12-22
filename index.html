@@ -155,7 +155,8 @@ body.resuming #login{display:none !important}
  <button id="reprint" hidden>اطبع آخر فاتورة تاني</button>
 </section>
 <section id="inv">
- <div class="box grid"><label>رقم الفاتورة أو موبايل العميل<input id="q" inputmode="numeric"></label><label>أو يوم معين<input id="fd" type="date"></label><button id="go">دوّر</button><button id="td">النهارده</button><button id="yd">امبارح</button><button id="all">آخر 20</button></div>
+ <div class="box grid"><label>رقم الفاتورة أو موبايل العميل<input id="q" inputmode="numeric"></label><label>أو يوم معين<input id="fd" type="date"></label><button id="go" class="qk">دوّر</button><button id="td" class="qk">النهارده</button><button id="yd" class="qk">امبارح</button><button id="all" class="qk">آخر 20</button></div>
+ <p id="fhead" style="color:#f4dfae;font-weight:600"></p>
  <div class="box"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>الأصناف</th><th>المطلوب</th><th></th></tr></thead><tbody id="found"></tbody></table></div>
  <div class="box" id="rbox" hidden><h3 id="rtitle"></h3><div id="rlines"></div><label>رد الفلوس<select id="rmethod"><option>كاش</option><option>فيزا</option><option>إنستاباي</option><option>محفظة</option></select></label><p><button id="rgo">أكد المرتجع واطبع</button></p>
  <label>للاستبدال: سكان القطعة الجديدة أو اكتب كودها واضغط Enter<input id="xscan" inputmode="numeric" autocomplete="off"></label><div id="xlist"></div><p><button id="xgo">أكد الاستبدال واطبع</button></p></div>
@@ -212,10 +213,10 @@ async function api(action,data={}){
 }
 async function run(fn){
   if(busy)return; busy=true;say('لحظة...');
-  document.querySelectorAll('main button').forEach(b=>b.disabled=true);
+  document.querySelectorAll('main button:not(.qk)').forEach(b=>b.disabled=true);
   try{say('');await fn()}
   catch(e){say(e.message==='Failed to fetch'?'مفيش اتصال بالشيت، راجع النت والرابط':e.message,true)}
-  busy=false;document.querySelectorAll('main button').forEach(b=>b.disabled=false);
+  busy=false;document.querySelectorAll('main button:not(.qk)').forEach(b=>b.disabled=false);
 }
 async function load(){
   const j=await api('load');products=j.products;
@@ -304,18 +305,27 @@ $('pay').onclick=()=>run(async()=>{
   await load();
 });
 let found=[];
-async function search(){
-  $('found').innerHTML='';$('rbox').hidden=true;
-  found=(await api('find',{q:$('q').value.trim(),date:$('fd').value})).invoices;
-  if(!found.length)return say('مفيش فواتير',true);
+let latest=0;
+const later=fn=>(async()=>{const mine=++latest;while(busy)await new Promise(r=>setTimeout(r,80));if(mine===latest)return run(fn)})();
+const cairoDay=ago=>{
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return new Date(Date.UTC(+p.year,p.month-1,+p.day-ago)).toISOString().slice(0,10);
+};
+async function search(o){
+  o=o||{q:$('q').value.trim(),date:$('fd').value};
+  $('found').innerHTML='';$('rbox').hidden=true;$('fhead').textContent='';
+  found=(await api('find',o)).invoices;
+  const what=o.date?'فواتير يوم '+o.date:o.q?'نتيجة البحث عن '+o.q:'آخر 20 فاتورة';
+  if(!found.length){$('fhead').textContent=what+' — مفيش فواتير';return}
+  $('fhead').textContent=`${what} — عددها ${found.length} — إجمالي ${Math.round(found.reduce((t,v)=>t+v.total,0)*100)/100} ج.م`;
   $('found').innerHTML=found.map((v,x)=>`<tr><td>${esc(v.invoice)}${v.returned?'<br><b class="low">فيها مرتجع</b>':''}</td><td>${esc(v.date)}<br>${esc(v.pay)}</td><td>${v.lines.map(l=>esc(l.name)+' × '+l.n).join('<br>')}</td><td>${v.total}</td><td><button data-i="${x}">اطبع</button> ${v.left.length?`<button data-r="${x}">مرتجع</button>`:''}</td></tr>`).join('');
 }
-$('go').onclick=()=>run(search);
+$('go').onclick=()=>later(()=>search());
 $('fd').onchange=()=>{$('q').value=''};
 $('q').oninput=()=>{$('fd').value=''};
-const byDay=ago=>{const d=new Date(Date.now()-ago*864e5);$('q').value='';$('fd').value=d.toLocaleDateString('en-CA',{timeZone:'Africa/Alexandria'});run(search)};
+const byDay=ago=>{const date=cairoDay(ago);$('q').value='';$('fd').value=date;later(()=>search({q:'',date}))};
 $('td').onclick=()=>byDay(0);$('yd').onclick=()=>byDay(1);
-$('all').onclick=()=>{$('q').value=$('fd').value='';run(search)};
+$('all').onclick=()=>{$('q').value=$('fd').value='';later(()=>search({q:'',date:''}))};
 $('q').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
 let back=null,backId=null;
 function ageCheck(){
@@ -400,7 +410,7 @@ function go(t){
   ss.set('tab',t);
   document.querySelectorAll('section,header button,.sub button').forEach(el=>el.classList.toggle('on',el.id===t||el.dataset.t===t||el.dataset.alt===t||el.dataset.go===t));
   if(t==='sell')$('scan').focus();
-  if(t==='inv')run(search);
+  if(t==='inv'){$('q').value=$('fd').value='';later(()=>search({q:'',date:''}))}
   if(t==='short')run(load);
   if(t==='logp')run(showLog);
   if(t==='count')run(async()=>{await load();drawCount();$('cscan').focus()});
