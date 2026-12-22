@@ -5,162 +5,137 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Triple — نظام المحل</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Bodoni+Moda:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;500;700;800&family=Cinzel:wght@700;900&family=Reem+Kufi:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#14213d;--brass:#b98b4b;--bg:#f3f4f6;--line:#e1e4ea;--mute:#667085;--bad:#b42318;color-scheme:light}
+:root{--navy:#0d1830;--brass:#c9a15f;--brass-ink:#6b4510;--ivory:#fbf8f1;--line:#e6dfd0;--mute:#5c574c;--bad:#b42318;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--navy);padding-right:220px}
-header{position:fixed;inset:0 0 0 auto;width:220px;background:var(--navy) repeating-linear-gradient(115deg,transparent 0 7px,#ffffff08 7px 8px);display:flex;flex-direction:column;gap:8px;padding:24px 14px}
-h1,#login h2{margin:0 0 28px;font:700 42px "Bodoni Moda",Georgia,serif;direction:ltr;text-align:center}
-h1{color:#fff;border-bottom:2px solid var(--brass);padding-bottom:12px}
-button{font:600 15px Cairo,Tahoma,sans-serif;padding:11px 18px;border:0;background:var(--navy);color:#fff;border-radius:8px;cursor:pointer}
+body{margin:0;min-height:100vh;font-family:Alexandria,Tahoma,sans-serif;color:var(--navy);background:var(--navy) repeating-linear-gradient(90deg,transparent 0 17px,#ffffff0d 17px 18px)}
+
+/* القايمة والاسم */
+header{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;padding:12px;background:#0a1327;border-bottom:1px solid var(--brass);box-shadow:0 4px 0 #0a1327,0 5px 0 #c9a15f66,0 16px 30px -12px #000a}
+h1,#login h2{margin:0;font:900 34px/1.1 Cinzel,Georgia,serif;letter-spacing:6px;text-transform:uppercase;direction:ltr;text-align:center;background:linear-gradient(110deg,#8d6a2f,#f4dfae 45%,#a9823f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand{text-align:center;margin-inline-end:28px}
+.logo{display:block;max-width:100%;max-height:110px;margin:0 auto 14px}
+.logo+h1,.logo+h2{display:none}
+header .logo{max-height:48px;margin:0 auto}
+.slogan{display:flex;align-items:center;justify-content:center;gap:8px;font:300 13px Alexandria,Tahoma,sans-serif;color:#e9d6a8}
+.slogan::before,.slogan::after{content:"";width:28px;height:1px;background:var(--brass)}
+
+/* الأزرار */
+button{font:600 15px Alexandria,Tahoma,sans-serif;padding:11px 18px;border:0;border-radius:4px;background:var(--navy);color:#fff;cursor:pointer}
+main button{border-radius:30px}
 button:hover{filter:brightness(1.25)}button:disabled{opacity:.5}
 :focus-visible{outline:3px solid var(--brass);outline-offset:1px}
-header button{background:transparent;text-align:right;font-size:17px}
-header button.on{background:var(--brass);color:var(--navy)}
-main{max-width:1200px;margin:auto;padding:24px}
+header button{background:transparent;color:#d9d3c4;border-radius:30px;padding:8px 20px;font-size:16px;font-family:"Reem Kufi",Alexandria,sans-serif}
+header button.on{background:linear-gradient(110deg,#b98d48,#ecd39a);color:var(--navy)}
+#logout{background:#7a2018;color:#fff;font-size:14px;font-family:Alexandria,sans-serif}
+.sub{display:flex;gap:8px;margin-bottom:18px}
+.sub button{background:transparent;color:#f4dfae;border:1px solid var(--brass)}
+.sub button.on{background:var(--brass);color:var(--navy)}
+#pay,#reprint{background:linear-gradient(110deg,#b98d48,#ecd39a,#b98d48);color:var(--navy)}
+#pay{font-size:18px;padding:15px;margin-bottom:6px}
+[data-del]{background:none;color:var(--bad)}
+
+/* الصفحات والكروت */
+main{max-width:1200px;margin:auto;padding:34px 20px}
 section{display:none}section.on{display:block}
-#sell.on{display:grid;grid-template-columns:minmax(0,1fr) 310px;grid-template-rows:auto auto auto 1fr;gap:0 18px;align-items:start}
-#sell>*{grid-column:1}
-#sell>:nth-child(3){grid-column:2;grid-row:1/span 2;grid-template-columns:1fr;border-top:5px solid var(--brass)}
-#sell>p,#reprint{grid-column:2;font-weight:600;text-align:center}
-.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px;overflow-x:auto}
+.box{position:relative;overflow-x:auto;margin-bottom:18px;padding:24px;background:var(--ivory);border-radius:12px;outline:1px dashed var(--brass);outline-offset:-8px;box-shadow:0 22px 44px -20px #000b}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;align-items:end}
 label{display:block;font-size:14px;font-weight:600;color:var(--mute)}
-input,select{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fafbfc;color:var(--navy)}
-#scan{font-size:26px;padding:14px;border:2px dashed var(--brass);margin-top:6px;direction:ltr;text-align:center}
-table{width:100%;border-collapse:collapse}
-th{color:var(--mute);font-size:13px;font-weight:600}
-td,th{padding:11px 8px;border-bottom:1px solid var(--line);text-align:right}
-#cart:empty::after{content:"الفاتورة فاضية — اعمل سكان لأول قطعة";display:table-caption;caption-side:bottom;padding:40px;text-align:center;color:var(--mute)}
+input,select{width:100%;padding:10px 12px;font:inherit;color:var(--navy);background:#fff;border:1px solid var(--line);border-bottom:2px solid var(--brass);border-radius:8px}
 td input{width:76px}
-[data-del]{background:none;color:var(--bad)}
-.total{background:var(--navy);color:#fff;border-radius:10px;padding:14px;text-align:center;font-size:36px;font-weight:800}
-#pay{font-size:17px;padding:15px;background:var(--brass);color:var(--navy)}
 #find{margin-bottom:8px}
-#msg{position:fixed;z-index:5;bottom:18px;left:18px;background:var(--navy);color:#fff;padding:12px 20px;border-radius:10px;font-weight:600}
-#msg:empty{display:none}#msg.low{background:var(--bad)}
-td.low{color:var(--bad);font-weight:800}
-#print{display:none}
-body.locked{padding:0;min-height:100vh;display:grid;place-content:center;background:var(--navy)}
+#sizes:empty{display:none}
+.sel{display:none}body.seller .sel{display:block}body.seller .own{display:none}
+.low{color:var(--bad);font-weight:800}
+#change{font-weight:800;color:var(--brass-ink);text-align:center}
+#out h2{font-family:"Reem Kufi",Alexandria,sans-serif;border-bottom:2px solid var(--brass);padding-bottom:8px}
+
+/* الجداول */
+table{width:100%;border-collapse:separate;border-spacing:0}
+main th{padding:12px;text-align:right;font:600 15px "Reem Kufi",Alexandria,sans-serif;color:#f4dfae;background:var(--navy)}
+main th:first-child{border-radius:0 10px 10px 0}main th:last-child{border-radius:10px 0 0 10px}
+td{padding:11px 8px;text-align:right;border-bottom:1px dashed #c9a15f80}
+tbody tr:hover{background:#c9a15f14}
+#cart:empty::after{content:"الفاتورة فاضية — اعمل سكان لأول قطعة";display:table-caption;caption-side:bottom;padding:40px;text-align:center;color:var(--mute)}
+
+/* شاشة البيع */
+#scan{margin-top:6px;padding:22px;font-size:30px;direction:ltr;text-align:center;border:1px solid var(--brass);outline:1px dashed var(--brass);outline-offset:-7px}
+#scan:focus{box-shadow:0 0 0 4px #c9a15f40}
+#sell.on{display:grid;grid-template-columns:minmax(0,1fr) 310px;grid-template-rows:auto auto auto 1fr;gap:0 18px;align-items:start}
+#sell>*{grid-column:1}
+#sell>:nth-child(3){grid-column:2;grid-row:1/span 2;grid-template-columns:1fr;padding:58px 24px 26px;border-radius:6px;outline:0;clip-path:polygon(16% 0,84% 0,100% 40px,100% 100%,0 100%,0 40px)}
+#sell>:nth-child(3)::before,#login::before{content:"";position:absolute;top:16px;left:calc(50% - 10px);width:20px;height:20px;border-radius:50%;background:var(--navy);box-shadow:0 0 0 5px var(--brass)}
+#sell>p,#reprint{grid-column:2;text-align:center;font-weight:600}
+#sell>p{color:#f4dfae;font-size:17px}
+.total{padding:18px 0;font:800 52px Alexandria,sans-serif;text-align:center;color:var(--navy);border-block:2px dashed var(--brass)}
+
+/* التنبيهات */
+#msg{position:fixed;z-index:5;bottom:18px;left:18px;padding:12px 20px;font-weight:600;color:var(--navy);background:var(--ivory);border:2px solid var(--brass);border-radius:10px}
+#msg:empty{display:none}#msg.low{color:#fff;background:var(--bad)}
+
+/* شاشة الدخول */
+body.locked{display:grid;place-content:center}
 body.locked header,body.locked main{display:none}
 #login{display:none}
-body.locked #login{display:block;width:min(340px,90vw);background:#fff;padding:32px;border-radius:14px;border-top:6px solid var(--brass);text-align:center}
-#login input{margin:8px 0 16px}#login button{width:100%}
-@media(max-width:800px){body{padding:0}header{position:static;width:auto;flex-direction:row;align-items:center;padding:10px;flex-wrap:wrap}h1{margin:0;font-size:28px;border:0}main{padding:12px}#sell.on{display:block}}
+body.locked #login{position:relative;display:block;width:min(340px,90vw);padding:64px 34px 38px;text-align:center;background:var(--ivory);border-radius:6px;clip-path:polygon(18% 0,82% 0,100% 11%,100% 100%,0 100%,0 11%);transform-origin:50% 30px;animation:swing 1.8s ease-out}
+#login::before{top:18px;left:calc(50% - 11px);width:22px;height:22px}
+#login h2{font-size:42px}
+#login .slogan{margin:6px 0 24px;font-size:15px;color:var(--mute)}
+#login input{margin:8px 0 16px;font-size:22px;letter-spacing:4px;text-align:center}
+#login button{width:100%}
+body.resuming #login{display:none !important}
+@keyframes swing{0%{transform:rotate(7deg)}30%{transform:rotate(-4deg)}60%{transform:rotate(2deg)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){body.locked #login{animation:none}}
+
+#print{display:none}
+
+@media(max-width:800px){
+ header{position:static}
+ h1{font-size:24px;letter-spacing:3px}
+ .brand{margin-inline-end:8px}
+ main{padding:16px 10px}
+ #sell.on{display:block}
+}
+
+/* الطباعة: ليبل 50×25 وفاتورة 80 مم */
 @media print{
- body{background:#fff;padding:0}header,main,#msg{display:none}
+ body{min-height:0;background:#fff}
+ header,main,#msg{display:none}
  #print{display:block;color:#000}
  #print td{padding:1mm;border-bottom:1px dashed #000}
- .label{width:50mm;height:24.5mm;overflow:hidden;text-align:center;font-size:8pt;break-inside:avoid}.label+.label{break-before:page}
+ #print img{display:block;margin:auto;max-width:40mm;max-height:20mm}
+ .label{width:50mm;height:24.5mm;overflow:hidden;text-align:center;font-size:8pt;break-inside:avoid}
+ .label+.label{break-before:page}
  .label svg{width:46mm;height:14mm;display:block;margin:auto}
- .receipt{width:72mm;font-size:10pt;text-align:center;padding:2mm}
+ #print .label img{max-height:4mm}
+ .receipt{width:72mm;padding:2mm;text-align:center;font-size:10pt}
+ .rc{margin:auto;font-family:Alexandria,Tahoma,sans-serif;font-size:9pt;line-height:1.6}
+ .rc-name{font:900 24pt Cinzel,Georgia,serif;letter-spacing:5px;direction:ltr}
+ .rc-slogan{margin-bottom:2mm}
+ .rc-no{margin:2mm 0;padding:1.5mm 0;border-block:2px solid #000;font-size:13pt;font-weight:800}
+ .rc-no small{display:block;font-size:8pt;font-weight:400}
+ .rc table{width:100%;border-collapse:collapse}
+ .rc th{font-size:8pt;border-bottom:1px solid #000}
+ #print .rc td{text-align:center}#print .rc td:first-child{text-align:right}
+ .rc-row{display:flex;justify-content:space-between;padding:.5mm 1mm}
+ .rc-total{margin:1mm 0;padding:1.5mm 2mm;border:2px solid #000;font-size:14pt;font-weight:800}
+ .rc-policy{margin-top:2mm;padding-top:2mm;border-top:1px dashed #000}
+ .rc svg{display:block;margin:auto;max-width:60mm}
 }
-</style>
-<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@600;700&display=swap" rel="stylesheet">
-<style>
-@media screen{
-:root{--navy:#0d1830;--brass:#c9a15f;--ivory:#fbf8f1;--line:#e6dfd0;--mute:#6f6a5e;--bg:#ece7dc}
-body{background:var(--bg) radial-gradient(circle at 15% 0,#fff 0,transparent 55%) fixed}
-header,body.locked{background:var(--navy) repeating-linear-gradient(90deg,transparent 0 17px,#ffffff0d 17px 18px)}
-header{box-shadow:-10px 0 40px #0d183033}
-h1,#login h2{font-style:italic;letter-spacing:1px;background:linear-gradient(110deg,#8d6a2f,#f4dfae 45%,#a9823f);-webkit-background-clip:text;background-clip:text;color:transparent}
-h1{font-size:52px}
-header button{font-family:"Reem Kufi",Cairo,sans-serif;color:#d9d3c4;border-radius:4px;transition:background .2s}
-header button.on{background:linear-gradient(110deg,#b98d48,#ecd39a);color:var(--navy)}
-main{padding:32px}
-.box{background:var(--ivory);border:0;border-radius:6px;box-shadow:0 18px 40px -24px #0d183066,0 0 0 1px var(--line)}
-input,select{background:#fff;border-color:var(--line);border-radius:4px}
-button{border-radius:4px}
-#scan{border:1px solid var(--brass);outline:1px dashed var(--brass);outline-offset:-7px;font-size:30px;padding:22px}
-#scan:focus{box-shadow:0 0 0 4px #c9a15f40}
-th{border-bottom:2px solid var(--navy);color:var(--navy);font-family:"Reem Kufi",Cairo,sans-serif;font-size:15px}
-tbody tr:hover{background:#c9a15f14}
-#sell>:nth-child(3){background:var(--navy);padding:22px;border:1px solid var(--brass);outline:1px dashed #c9a15f80;outline-offset:-8px}
-#sell>:nth-child(3) label{color:#d9d3c4}
-.total{background:none;border-block:1px solid #c9a15f66;border-radius:0;color:#f4dfae;font-size:52px;padding:18px 0}
-#pay{background:linear-gradient(110deg,#b98d48,#ecd39a,#b98d48);font-size:18px;margin-bottom:6px}
-body.locked #login{position:relative;background:var(--ivory);padding:64px 34px 38px;border:0;border-radius:6px;clip-path:polygon(18% 0,82% 0,100% 11%,100% 100%,0 100%,0 11%);transform-origin:50% 30px;animation:swing 1.8s ease-out}
-#login::before{content:"";position:absolute;top:18px;left:calc(50% - 11px);width:22px;height:22px;border-radius:50%;background:var(--navy);box-shadow:0 0 0 5px var(--brass)}
-#login h2{font-size:64px;margin-bottom:8px}
-#login input{text-align:center;font-size:22px;letter-spacing:4px}
-@keyframes swing{0%{transform:rotate(7deg)}30%{transform:rotate(-4deg)}60%{transform:rotate(2deg)}100%{transform:none}}
-}
-@media screen and (max-width:800px){main{padding:12px}h1{font-size:32px}}
-@media(prefers-reduced-motion:reduce){body.locked #login{animation:none}}
-body.seller .own{display:none}.sel{display:none}body.seller .sel{display:block}
-.logo{display:block;max-width:100%;max-height:110px;margin:0 auto 14px}.logo+h1,.logo+h2{display:none}
-#sizes:empty{display:none}
-#print img{display:block;margin:auto;max-width:40mm;max-height:20mm}#print .label img{max-height:4mm}
-</style>
-<style>
-@media screen{
-body{padding:0;min-height:100vh;background:#0d1830 repeating-linear-gradient(90deg,transparent 0 17px,#ffffff0d 17px 18px)}
-header{position:sticky;top:0;inset:0 0 auto;z-index:4;width:auto;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;padding:12px;background:#0a1327;border-bottom:1px solid var(--brass);box-shadow:0 4px 0 #0a1327,0 5px 0 #c9a15f66,0 16px 30px -12px #000a}
-h1{font-size:36px;margin:0;margin-inline-end:28px;padding:0 6px;border:0}
-header .logo{max-height:48px;margin:0;margin-inline-end:28px}
-header button{text-align:center;border-radius:30px;padding:8px 20px;font-size:16px}
-main{padding:34px 20px}
-.box{position:relative;background:var(--ivory);border-radius:12px;padding:24px;outline:1px dashed #c9a15f;outline-offset:-8px;box-shadow:0 22px 44px -20px #000b}
-#sell>:nth-child(3){background:var(--ivory);border:0;outline:0;border-radius:6px;padding:58px 24px 26px;clip-path:polygon(16% 0,84% 0,100% 40px,100% 100%,0 100%,0 40px)}
-#sell>:nth-child(3)::before{content:"";position:absolute;top:16px;left:calc(50% - 10px);width:20px;height:20px;border-radius:50%;background:#0d1830;box-shadow:0 0 0 5px var(--brass)}
-#sell>:nth-child(3) label{color:var(--mute)}
-.total{color:#0d1830;border-block:2px dashed var(--brass);font-family:"Bodoni Moda",Cairo,serif}
-#sell>p{color:#f4dfae;font-size:17px}
-#reprint,#pay{background:linear-gradient(110deg,#b98d48,#ecd39a,#b98d48);color:#0d1830}
-main button{border-radius:30px}
-input,select{border-radius:8px;border-bottom:2px solid var(--brass)}
-table{border-collapse:separate;border-spacing:0}
-th{background:#0d1830;color:#f4dfae;border:0;padding:12px}
-th:first-child{border-radius:0 10px 10px 0}th:last-child{border-radius:10px 0 0 10px}
-td{border-bottom:1px dashed #c9a15f80}
-#out h2{font-family:"Reem Kufi",Cairo,sans-serif;border-bottom:2px solid var(--brass);padding-bottom:8px}
-#msg{background:var(--ivory);color:#0d1830;border:2px solid var(--brass)}
-#msg.low{background:var(--bad);color:#fff}
-}
-@media screen and (max-width:800px){header{position:static}h1{font-size:28px;margin-inline-end:8px}main{padding:16px 10px}}
-</style>
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;500;700;800&family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
-<style>
-body,button,input,select,th,header button,#out h2{font-family:Alexandria,Tahoma,sans-serif}
-h1,#login h2{font-family:Cinzel,Georgia,serif;font-style:normal;font-weight:900;text-transform:uppercase;letter-spacing:6px;line-height:1.1}
-h1{font-size:34px}#login h2{font-size:42px;margin:0}
-.total{font-family:Alexandria,sans-serif}
-.brand{text-align:center;margin-inline-end:28px}.brand h1,.brand .logo{margin:0 auto}
-.slogan{font:300 13px Alexandria,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;color:#e9d6a8}
-.slogan::before,.slogan::after{content:"";width:28px;height:1px;background:#c9a15f}
-#login .slogan{color:#6f6a5e;margin:6px 0 24px;font-size:15px}
-@media(max-width:800px){h1{font-size:24px;letter-spacing:3px}}
-</style>
-<style>
-@media print{
-.rc{margin:auto;font-family:Alexandria,Tahoma,sans-serif;font-size:9pt;line-height:1.6}
-.rc-name{font:900 24pt Cinzel,Georgia,serif;letter-spacing:5px;direction:ltr}
-.rc-slogan{margin-bottom:2mm}
-.rc-no{border-block:2px solid #000;padding:1.5mm 0;margin:2mm 0;font-size:13pt;font-weight:800}.rc-no small{display:block;font-size:8pt;font-weight:400}
-.rc table{width:100%;border-collapse:collapse}.rc th{border-bottom:1px solid #000;font-size:8pt}#print .rc td{text-align:center}#print .rc td:first-child{text-align:right}
-.rc-row{display:flex;justify-content:space-between;padding:.5mm 1mm}
-.rc-total{border:2px solid #000;font-size:14pt;font-weight:800;padding:1.5mm 2mm;margin:1mm 0}
-.rc-policy{border-top:1px dashed #000;margin-top:2mm;padding-top:2mm}
-.rc svg{display:block;margin:auto;max-width:60mm}
-}
-#logout{background:#7a2018 !important;font-size:14px !important}
-body.resuming #login{display:none !important}
-#change{font-weight:800;color:#8a5f1e;text-align:center}
 </style>
 <style id="page"></style>
 </head>
 <body class="locked">
 <header>
  <div class="brand"><img class="logo" src="logo.png" alt="Triple" onerror="this.remove()"><h1>Triple</h1><div class="slogan">أناقة الراجل الشيك</div></div>
- <button id="logout" title="تسجيل خروج"></button>
  <button data-t="sell" class="on">البيع</button>
  <button data-t="inv">الفواتير</button>
  <button data-t="rep">التقارير</button>
  <button data-t="short">النواقص</button>
- <button data-t="count" class="own">الجرد</button>
- <button data-t="logp" class="own">السجل</button>
  <button data-t="items">الأصناف والمخزون</button>
+ <button data-t="count" data-alt="logp" class="own">الإدارة</button>
+ <button id="logout" title="تسجيل خروج"></button>
 </header>
 <div id="msg" role="status"></div>
 <form id="login"><img class="logo" src="logo.png" alt="Triple" onerror="this.remove()"><h2>Triple</h2><div class="slogan">أناقة الراجل الشيك</div><label>الرقم السري<input id="key" type="password" autocomplete="off" required></label><button>دخول</button></form>
@@ -195,10 +170,12 @@ body.resuming #login{display:none !important}
  <div class="box"><p>الطلب المقترح = مبيعات آخر 30 يوم + الحد الأدنى − الموجود</p><table><thead><tr><th>الصنف</th><th>الموجود</th><th>الحد الأدنى</th><th>اتباع في 30 يوم</th><th>اطلب</th></tr></thead><tbody id="need"></tbody></table><p><button id="pneed">اطبع القايمة</button></p></div>
 </section>
 <section id="count">
+ <div class="sub own"><button data-go="count">الجرد</button><button data-go="logp">السجل</button></div>
  <div class="box"><label>سكان كل قطعة (الخانة الفاضية مش هتتغير، واكتب 0 للصنف الخلصان)<input id="cscan" inputmode="numeric" autocomplete="off"></label></div>
  <div class="box"><table><thead><tr><th>الصنف</th><th>في السيستم</th><th>العدد الفعلي</th><th>الفرق</th></tr></thead><tbody id="ctable"></tbody></table><p><button id="capply">اعتمد الجرد</button> <button id="creset">ابدأ من جديد</button></p></div>
 </section>
 <section id="logp">
+ <div class="sub own"><button data-go="count">الجرد</button><button data-go="logp">السجل</button></div>
  <div class="box"><p>آخر 100 عملية</p><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th></tr></thead><tbody id="logt"></tbody></table></div>
 </section>
 <section id="items">
@@ -419,16 +396,16 @@ $('list').onclick=e=>{
   window.print();
 };
 $('cart').onclick=e=>{const x=e.target.dataset.del;if(x!==undefined&&!busy){cart.splice(x,1);changed()}};
-document.querySelector('header').onclick=e=>{
-  const t=e.target.dataset.t;if(!t)return;
+function go(t){
   ss.set('tab',t);
-  document.querySelectorAll('section,header button').forEach(el=>el.classList.toggle('on',el.id===t||el.dataset.t===t));
+  document.querySelectorAll('section,header button,.sub button').forEach(el=>el.classList.toggle('on',el.id===t||el.dataset.t===t||el.dataset.alt===t||el.dataset.go===t));
   if(t==='sell')$('scan').focus();
   if(t==='inv')run(search);
   if(t==='short')run(load);
   if(t==='logp')run(showLog);
   if(t==='count')run(async()=>{await load();drawCount();$('cscan').focus()});
-};
+}
+document.addEventListener('click',e=>{const t=e.target.dataset.t||e.target.dataset.go;if(t)go(t)});
 let xitems={};
 function drawX(){
   $('xlist').innerHTML=Object.entries(xitems).map(([c,n])=>{const p=products.find(p=>p.code===c);return `<button style="margin:6px 0 0 6px" data-x="${c}">${esc(p.name)} ${esc(p.size)} × ${n} — شيل</button>`}).join('');
@@ -482,8 +459,8 @@ const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},se
 async function enter(){
   await load();ss.set('key',$('key').value);
   document.body.classList.remove('locked');restoreCart();
-  const t=ss.get('tab'),b=t&&document.querySelector(`header [data-t="${t}"]`);
-  b&&getComputedStyle(b).display!=='none'?b.click():$('scan').focus();
+  const t=ss.get('tab'),ok=t&&document.getElementById(t)&&!(document.body.classList.contains('seller')&&(t==='count'||t==='logp'));
+  ok?go(t):$('scan').focus();
 }
 $('login').onsubmit=e=>{e.preventDefault();run(enter)};
 $('logout').onclick=()=>{ss.del('key');ss.del('tab');location.reload()};
