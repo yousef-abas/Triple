@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Triple — نظام المحل</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d1830">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;500;700;800&family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -487,6 +491,7 @@ if(ss.get('key')){(async()=>{
   busy=false;document.body.classList.remove('resuming');
 })()}
 $('key').focus();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
