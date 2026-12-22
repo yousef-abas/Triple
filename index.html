@@ -5,30 +5,30 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Triple — نظام المحل</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;500;700;800&family=Cinzel:wght@700;900&family=Reem+Kufi:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Bodoni+Moda:ital,wght@0,700;1,700&family=Reem+Kufi:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#0d1830;--brass:#c9a15f;--brass-ink:#6b4510;--ivory:#fbf8f1;--line:#e6dfd0;--mute:#5c574c;--bad:#b42318;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;font-family:Alexandria,Tahoma,sans-serif;color:var(--navy);background:var(--navy) repeating-linear-gradient(90deg,transparent 0 17px,#ffffff0d 17px 18px)}
+body{margin:0;min-height:100vh;font-family:Cairo,Tahoma,sans-serif;color:var(--navy);background:var(--navy) repeating-linear-gradient(90deg,transparent 0 17px,#ffffff0d 17px 18px)}
 
 /* القايمة والاسم */
 header{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;padding:12px;background:#0a1327;border-bottom:1px solid var(--brass);box-shadow:0 4px 0 #0a1327,0 5px 0 #c9a15f66,0 16px 30px -12px #000a}
-h1,#login h2{margin:0;font:900 34px/1.1 Cinzel,Georgia,serif;letter-spacing:6px;text-transform:uppercase;direction:ltr;text-align:center;background:linear-gradient(110deg,#8d6a2f,#f4dfae 45%,#a9823f);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1,#login h2{margin:0;font:italic 700 40px/1.15 "Bodoni Moda",Georgia,serif;letter-spacing:1px;direction:ltr;text-align:center;background:linear-gradient(110deg,#8d6a2f,#f4dfae 45%,#a9823f);-webkit-background-clip:text;background-clip:text;color:transparent}
 .brand{text-align:center;margin-inline-end:28px}
 .logo{display:block;max-width:100%;max-height:110px;margin:0 auto 14px}
 .logo+h1,.logo+h2{display:none}
 header .logo{max-height:48px;margin:0 auto}
-.slogan{display:flex;align-items:center;justify-content:center;gap:8px;font:300 13px Alexandria,Tahoma,sans-serif;color:#e9d6a8}
+.slogan{display:flex;align-items:center;justify-content:center;gap:8px;font:300 13px Cairo,Tahoma,sans-serif;color:#e9d6a8}
 .slogan::before,.slogan::after{content:"";width:28px;height:1px;background:var(--brass)}
 
 /* الأزرار */
-button{font:600 15px Alexandria,Tahoma,sans-serif;padding:11px 18px;border:0;border-radius:4px;background:var(--navy);color:#fff;cursor:pointer}
+button{font:600 15px Cairo,Tahoma,sans-serif;padding:11px 18px;border:0;border-radius:4px;background:var(--navy);color:#fff;cursor:pointer}
 main button{border-radius:30px}
 button:hover{filter:brightness(1.25)}button:disabled{opacity:.5}
 :focus-visible{outline:3px solid var(--brass);outline-offset:1px}
-header button{background:transparent;color:#d9d3c4;border-radius:30px;padding:8px 20px;font-size:16px;font-family:"Reem Kufi",Alexandria,sans-serif}
+header button{background:transparent;color:#d9d3c4;border-radius:30px;padding:8px 20px;font-size:16px;font-family:"Reem Kufi",Cairo,sans-serif}
 header button.on{background:linear-gradient(110deg,#b98d48,#ecd39a);color:var(--navy)}
-#logout{background:#7a2018;color:#fff;font-size:14px;font-family:Alexandria,sans-serif}
+#logout{background:#7a2018;color:#fff;font-size:14px;font-family:Cairo,sans-serif}
 .sub{display:flex;gap:8px;margin-bottom:18px}
 .sub button{background:transparent;color:#f4dfae;border:1px solid var(--brass)}
 .sub button.on{background:var(--brass);color:var(--navy)}
@@ -49,11 +49,11 @@ td input{width:76px}
 .sel{display:none}body.seller .sel{display:block}body.seller .own{display:none}
 .low{color:var(--bad);font-weight:800}
 #change{font-weight:800;color:var(--brass-ink);text-align:center}
-#out h2{font-family:"Reem Kufi",Alexandria,sans-serif;border-bottom:2px solid var(--brass);padding-bottom:8px}
+#out h2{font-family:"Reem Kufi",Cairo,sans-serif;border-bottom:2px solid var(--brass);padding-bottom:8px}
 
 /* الجداول */
 table{width:100%;border-collapse:separate;border-spacing:0}
-main th{padding:12px;text-align:right;font:600 15px "Reem Kufi",Alexandria,sans-serif;color:#f4dfae;background:var(--navy)}
+main th{padding:12px;text-align:right;font:600 15px "Reem Kufi",Cairo,sans-serif;color:#f4dfae;background:var(--navy)}
 main th:first-child{border-radius:0 10px 10px 0}main th:last-child{border-radius:10px 0 0 10px}
 td{padding:11px 8px;text-align:right;border-bottom:1px dashed #c9a15f80}
 tbody tr:hover{background:#c9a15f14}
@@ -68,7 +68,7 @@ tbody tr:hover{background:#c9a15f14}
 #sell>:nth-child(3)::before,#login::before{content:"";position:absolute;top:16px;left:calc(50% - 10px);width:20px;height:20px;border-radius:50%;background:var(--navy);box-shadow:0 0 0 5px var(--brass)}
 #sell>p,#reprint{grid-column:2;text-align:center;font-weight:600}
 #sell>p{color:#f4dfae;font-size:17px}
-.total{padding:18px 0;font:800 52px Alexandria,sans-serif;text-align:center;color:var(--navy);border-block:2px dashed var(--brass)}
+.total{padding:18px 0;font:800 52px "Bodoni Moda",Cairo,serif;text-align:center;color:var(--navy);border-block:2px dashed var(--brass)}
 
 /* التنبيهات */
 #msg{position:fixed;z-index:5;bottom:18px;left:18px;padding:12px 20px;font-weight:600;color:var(--navy);background:var(--ivory);border:2px solid var(--brass);border-radius:10px}
@@ -80,7 +80,7 @@ body.locked header,body.locked main{display:none}
 #login{display:none}
 body.locked #login{position:relative;display:block;width:min(340px,90vw);padding:64px 34px 38px;text-align:center;background:var(--ivory);border-radius:6px;clip-path:polygon(18% 0,82% 0,100% 11%,100% 100%,0 100%,0 11%);transform-origin:50% 30px;animation:swing 1.8s ease-out}
 #login::before{top:18px;left:calc(50% - 11px);width:22px;height:22px}
-#login h2{font-size:42px}
+#login h2{font-size:64px}
 #login .slogan{margin:6px 0 24px;font-size:15px;color:var(--mute)}
 #login input{margin:8px 0 16px;font-size:22px;letter-spacing:4px;text-align:center}
 #login button{width:100%}
@@ -92,7 +92,7 @@ body.resuming #login{display:none !important}
 
 @media(max-width:800px){
  header{position:static}
- h1{font-size:24px;letter-spacing:3px}
+ h1{font-size:30px}
  .brand{margin-inline-end:8px}
  main{padding:16px 10px}
  #sell.on{display:block}
@@ -110,8 +110,8 @@ body.resuming #login{display:none !important}
  .label svg{width:46mm;height:14mm;display:block;margin:auto}
  #print .label img{max-height:4mm}
  .receipt{width:72mm;padding:2mm;text-align:center;font-size:10pt}
- .rc{margin:auto;font-family:Alexandria,Tahoma,sans-serif;font-size:9pt;line-height:1.6}
- .rc-name{font:900 24pt Cinzel,Georgia,serif;letter-spacing:5px;direction:ltr}
+ .rc{margin:auto;font-family:Cairo,Tahoma,sans-serif;font-size:9pt;line-height:1.6}
+ .rc-name{font:italic 700 28pt "Bodoni Moda",Georgia,serif;direction:ltr}
  .rc-slogan{margin-bottom:2mm}
  .rc-no{margin:2mm 0;padding:1.5mm 0;border-block:2px solid #000;font-size:13pt;font-weight:800}
  .rc-no small{display:block;font-size:8pt;font-weight:400}
@@ -279,7 +279,7 @@ const brand=text=>document.querySelector('.logo')?'<img src="logo.png">':text;
 function receipt(s){
   const sub=s.lines.reduce((t,l)=>t+l.price*l.n,0), money=v=>Math.round(v*100)/100;
   fillPrint(`<div class="receipt rc">
-  ${brand('<div class="rc-name">TRIPLE</div>')}
+  ${brand('<div class="rc-name">Triple</div>')}
   <div class="rc-slogan">— أناقة الراجل الشيك —</div>
   <div>الحناوي، شارع العشرين، بجوار كافيه توينتي، برج الدوليه ٢</div><div dir="ltr">01035146757</div>
   <div class="rc-no">فاتورة رقم ${esc(s.invoice)}<small>${esc(s.date)}</small></div>
