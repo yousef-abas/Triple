@@ -206,7 +206,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const URL_GS='https://script.google.com/macros/s/AKfycbzl1_VYuzD_POEW7x5uvpIHWWMlEzdnxhiLKs4k1ZckXNJ6jsN_TOliBpiBXbjvwTTDSA/exec';
 try{localStorage.removeItem('key');localStorage.removeItem('url')}catch(e){}
-let products=[],cart=[],last=null,rid=null,busy=false;
+let products=[],cart=[],last=null,rid=null,busy=false,scanQueue=[];
 
 function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'low':''}
 async function api(action,data={}){
@@ -218,9 +218,11 @@ async function api(action,data={}){
 async function run(fn){
   if(busy)return; busy=true;say('لحظة...');
   document.querySelectorAll('main button:not(.qk)').forEach(b=>b.disabled=true);
+  let ok=true;
   try{say('');await fn()}
-  catch(e){say(e.message==='Failed to fetch'?'مفيش اتصال بالشيت، راجع النت والرابط':e.message,true)}
+  catch(e){ok=false;say(e.message==='Failed to fetch'?'مفيش اتصال بالشيت، راجع النت والرابط':e.message,true)}
   busy=false;document.querySelectorAll('main button:not(.qk)').forEach(b=>b.disabled=false);
+  if(ok&&scanQueue.length&&!document.body.classList.contains('locked')){const q=scanQueue;scanQueue=[];q.forEach(addCode)}
 }
 async function load(){
   const j=await api('load');products=j.products;
@@ -230,20 +232,22 @@ async function load(){
   drawList();
 }
 const needed=()=>products.filter(p=>p.qty<=p.min).map(p=>({...p,order:Math.max(p.sold+p.min-p.qty,1)})).sort((a,b)=>a.qty-b.qty||b.sold-a.sold);
-const title=p=>`${esc(p.name)} ${esc(p.size)} ${esc(p.color)}`;
+const title=p=>[p.name,p.size,p.color].filter(Boolean).map(esc).join(' ');
 function drawNeed(){
   $('need').innerHTML=needed().map(p=>`<tr><td>${title(p)}</td><td class="${p.qty?'':'low'}">${p.qty||'خلصان'}</td><td>${p.min}</td><td>${p.sold}</td><td><b>${p.order}</b></td></tr>`).join('')||'<tr><td colspan="5">مفيش نواقص</td></tr>';
 }
 function drawList(){
   drawNeed();
-  const q=$('find').value.trim();
-  $('list').innerHTML=products.filter(p=>(p.code+p.name).includes(q)).map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)} ${esc(p.size)} ${esc(p.color)}</td><td>${p.price}</td><td class="${p.qty<=p.min?'low':''}">${p.qty}</td><td><input type="number" min="1" value="${Math.max(p.qty,1)}" id="n${p.code}"></td><td><button data-label="${p.code}">اطبع باركود</button> <button class="own" data-edit="${p.code}">تعديل</button> <button class="own" style="background:var(--bad)" data-rm="${p.code}">مسح</button></td></tr>`).join('');
+  const q=$('find').value.trim().toLowerCase();
+  $('list').innerHTML=products.filter(p=>!q||[p.code,p.name,p.size,p.color,p.cat].some(v=>String(v||'').toLowerCase().includes(q))).map(p=>`<tr><td>${esc(p.code)}</td><td>${title(p)}</td><td>${p.price}</td><td class="${p.qty<=p.min?'low':''}">${p.qty}</td><td><input type="number" min="1" value="${Math.max(p.qty,1)}"></td><td><button data-label="${esc(p.code)}">اطبع باركود</button> <button class="own" data-edit="${esc(p.code)}">تعديل</button> <button class="own" style="background:var(--bad)" data-rm="${esc(p.code)}">مسح</button></td></tr>`).join('');
 }
 const sum=()=>cart.reduce((s,i)=>s+i.price*i.n,0);
-const discount=()=>Math.min(Math.max(+$('disc').value||0,0),sum());
+const maxDisc=()=>{const s=sum();return document.body.classList.contains('seller')?Math.round(s*10)/100:s};
+const discount=()=>Math.min(Math.max(+$('disc').value||0,0),maxDisc());
 function drawCart(){
-  $('cart').innerHTML=cart.map((i,x)=>`<tr><td>${esc(i.name)} ${esc(i.size)}</td><td>${i.price}</td><td><input type="number" min="1" max="${i.qty}" value="${i.n}" data-n="${x}"></td><td>${i.price*i.n}</td><td><button data-del="${x}">شيل</button></td></tr>`).join('');
-  const due=sum()-discount(),paid=+$('paid').value||0;
+  $('cart').innerHTML=cart.map((i,x)=>`<tr><td>${title(i)}</td><td>${i.price}</td><td><input type="number" min="1" max="${i.qty}" value="${i.n}" data-n="${x}"></td><td>${i.price*i.n}</td><td><button data-del="${x}">شيل</button></td></tr>`).join('');
+  const s=sum(),raw=+$('disc').value||0,lim=maxDisc(),due=Math.round((s-discount())*100)/100,paid=+$('paid').value||0;
+  if(raw>lim&&s>0)say(document.body.classList.contains('seller')?`أقصى خصم للبياع 10% (${lim} ج.م)`:`الخصم اتظبط على إجمالي الفاتورة (${lim} ج.م)`,true);
   $('total').textContent=`${due} ج.م`;
   $('change').textContent=paid&&paid>=due?`الباقي: ${Math.round((paid-due)*100)/100} ج.م`:paid?'المدفوع أقل من المطلوب':'';
   saveCart();
@@ -258,10 +262,10 @@ function addCode(code){
   if((i?i.n:0)>=p.qty){beep(false);return say('الكمية في المخزون خلصت',true)}
   i?i.n++:cart.push({...p,n:1});beep(true);say('');changed();
 }
-$('scan').onkeydown=e=>{if(e.key!=='Enter'||busy)return;const c=e.target.value.trim();e.target.value='';addCode(c)};
+$('scan').onkeydown=e=>{if(e.key!=='Enter')return;const c=e.target.value.trim();e.target.value='';if(!c)return;if(busy){scanQueue.push(c);beep(true);return say(`اتضاف في الانتظار (${scanQueue.length})`)}addCode(c)};
 $('byname').oninput=e=>{
   const q=e.target.value.trim().toLowerCase();
-  $('hits').innerHTML=q?products.filter(p=>p.qty>0&&p.name.toLowerCase().includes(q)).slice(0,8).map(p=>`<button style="margin:6px 0 0 6px" data-add="${p.code}">${esc(p.name)} ${esc(p.size)} ${esc(p.color)} — ${p.price}</button>`).join(''):'';
+  $('hits').innerHTML=q?products.filter(p=>p.qty>0&&[p.name,p.color,p.size,p.code].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,8).map(p=>`<button style="margin:6px 0 0 6px" data-add="${esc(p.code)}">${title(p)} — ${p.price}</button>`).join(''):'';
 };
 $('hits').onclick=e=>{const c=e.target.dataset.add;if(c){addCode(c);$('byname').value='';$('hits').innerHTML='';$('scan').focus()}};
 function saveCart(){try{localStorage.setItem('cart',JSON.stringify({rid,items:cart.map(i=>({code:i.code,n:i.n})),disc:$('disc').value,phone:$('phone').value,method:$('method').value}))}catch(e){}}
@@ -288,7 +292,7 @@ function receipt(s){
   <div class="rc-slogan">— أناقة الراجل الشيك —</div>
   <div>الحناوي، شارع العشرين، بجوار كافيه توينتي، برج الدوليه ٢</div><div dir="ltr">01035146757</div>
   <div class="rc-no">فاتورة رقم ${esc(s.invoice)}<small>${esc(s.date)}</small></div>
-  <table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>${s.lines.map(l=>`<tr><td>${esc(l.name)} ${esc(l.size)}</td><td>${l.n}</td><td>${l.price}</td><td>${money(l.price*l.n)}</td></tr>`).join('')}</tbody></table>
+  <table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>${s.lines.map(l=>`<tr><td>${title(l)}</td><td>${l.n}</td><td>${l.price}</td><td>${money(l.price*l.n)}</td></tr>`).join('')}</tbody></table>
   <div class="rc-row"><span>المجموع</span><span>${money(sub)} ج.م</span></div>
   ${+s.discount?`<div class="rc-row"><span>الخصم</span><span>${s.discount} ج.م</span></div>`:''}
   <div class="rc-row rc-total"><span>${s.total<0?'المبلغ المردود':'المطلوب'}</span><span>${Math.abs(s.total)} ج.م</span></div>
@@ -301,7 +305,7 @@ function receipt(s){
 }
 $('pay').onclick=()=>run(async()=>{
   if(!cart.length)throw Error('الفاتورة فاضية');
-  const paid=+$('paid').value||0;if(paid&&paid<sum()-discount())throw Error('المدفوع أقل من المطلوب');
+  const due=Math.round((sum()-discount())*100)/100,paid=+$('paid').value||0;if(paid&&paid<due)throw Error('المدفوع أقل من المطلوب');
   rid=rid||String(Date.now())+Math.random();saveCart();
   last=await api('sale',{rid,items:cart.map(i=>({code:i.code,n:i.n})),discount:discount(),method:$('method').value,phone:$('phone').value});
   last.paid=paid;cart=[];rid=null;$('disc').value=0;$('phone').value='';$('paid').value='';drawCart();
@@ -333,7 +337,11 @@ $('all').onclick=()=>{$('q').value=$('fd').value='';later(()=>search({q:'',date:
 $('q').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
 let back=null,backId=null;
 function ageCheck(){
-  const m=/(\d+)\/(\d+)\/(\d+)/.exec(back.date),days=m?Math.floor((Date.now()-new Date(+m[3],m[2]-1,+m[1]))/864e5):0;
+  const s=String(back.date||'');
+  const iso=/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(s);
+  const dmy=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
+  const dt=iso?new Date(+iso[1],+iso[2]-1,+iso[3]):dmy?new Date(+dmy[3],+dmy[2]-1,+dmy[1]):null;
+  const days=dt&&!isNaN(dt)?Math.floor((Date.now()-dt.getTime())/864e5):0;
   if(days>14){
     if(document.body.classList.contains('seller'))throw Error(`الفاتورة عدى عليها ${days} يوم، أكتر من 14 — لازم صاحب المحل`);
     if(!confirm(`الفاتورة عدى عليها ${days} يوم، أكتر من مدة الاستبدال (14). تكمل؟`))throw Error('اتلغى');
@@ -404,8 +412,9 @@ $('list').onclick=e=>{
   if(ed){editing=ed.code;$('sizes').innerHTML='';F.forEach(k=>$(k).value=k==='qty'?0:ed[k]);$('add').textContent='احفظ التعديل '+ed.code;scrollTo(0,0);return}
   const p=products.find(p=>p.code===e.target.dataset.label);if(!p)return;
   if(!window.JsBarcode)return say('مكتبة الباركود ماتحملتش، راجع النت',true);
-  const n=Math.min(+$('n'+p.code).value||1,200);
-  fillPrint(`<div class="label">${brand('<b>Triple</b>')} ${esc(p.name)} ${esc(p.size)}<svg class="bc"></svg>${p.code} | ${p.price} ج.م</div>`.repeat(n),'50mm 25mm');
+  const labelInput=e.target.closest('tr')?.querySelector('input');
+  const n=Math.min(Math.max(Math.floor(+(labelInput?labelInput.value:1)||1),1),200);
+  fillPrint(`<div class="label">${brand('<b>Triple</b>')} ${title(p)}<svg class="bc"></svg>${esc(p.code)} | ${esc(p.price)} ج.م</div>`.repeat(n),'50mm 25mm');
   JsBarcode('.bc',p.code,{format:'CODE128',displayValue:false,margin:10,height:50});
   window.print();
 };
@@ -422,7 +431,7 @@ function go(t){
 document.addEventListener('click',e=>{const t=e.target.dataset.t||e.target.dataset.go;if(t)go(t)});
 let xitems={};
 function drawX(){
-  $('xlist').innerHTML=Object.entries(xitems).map(([c,n])=>{const p=products.find(p=>p.code===c);return `<button style="margin:6px 0 0 6px" data-x="${c}">${esc(p.name)} ${esc(p.size)} × ${n} — شيل</button>`}).join('');
+  $('xlist').innerHTML=Object.entries(xitems).map(([c,n])=>{const p=products.find(p=>p.code===c);return p?`<button style="margin:6px 0 0 6px" data-x="${esc(c)}">${title(p)} × ${n} — شيل</button>`:''}).join('');
 }
 $('xscan').onkeydown=e=>{
   if(e.key!=='Enter'||busy)return;
@@ -447,7 +456,7 @@ let counts={};
 try{counts=JSON.parse(localStorage.getItem('counts'))||{}}catch(e){}
 function drawCount(){
   try{localStorage.setItem('counts',JSON.stringify(counts))}catch(e){}
-  $('ctable').innerHTML=products.map(p=>{const n=counts[p.code],d=n===undefined?'':n-p.qty;return `<tr><td>${esc(p.name)} ${esc(p.size)} ${esc(p.color)}</td><td>${p.qty}</td><td><input type="number" min="0" value="${n??''}" data-c="${p.code}"></td><td class="${d?'low':''}">${d}</td></tr>`}).join('');
+  $('ctable').innerHTML=products.map(p=>{const n=counts[p.code],d=n===undefined?'':n-p.qty;return `<tr><td>${title(p)}</td><td>${p.qty}</td><td><input type="number" min="0" value="${n??''}" data-c="${esc(p.code)}"></td><td class="${d?'low':''}">${d}</td></tr>`}).join('');
 }
 $('cscan').onkeydown=e=>{
   if(e.key!=='Enter'||busy)return;
