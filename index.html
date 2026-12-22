@@ -146,6 +146,7 @@ h1{font-size:34px}#login h2{font-size:42px;margin:0}
 }
 #logout{background:#7a2018 !important;font-size:14px !important}
 body.resuming #login{display:none !important}
+#change{font-weight:800;color:#8a5f1e;text-align:center}
 </style>
 <style id="page"></style>
 </head>
@@ -158,6 +159,7 @@ body.resuming #login{display:none !important}
  <button data-t="rep">التقارير</button>
  <button data-t="short">النواقص</button>
  <button data-t="count" class="own">الجرد</button>
+ <button data-t="logp" class="own">السجل</button>
  <button data-t="items">الأصناف والمخزون</button>
 </header>
 <div id="msg" role="status"></div>
@@ -169,6 +171,7 @@ body.resuming #login{display:none !important}
  <div class="box grid">
   <label>خصم على الفاتورة (ج.م)<input id="disc" type="number" min="0" value="0"><small class="sel">أقصى خصم للبياع 10% من الفاتورة</small></label>
   <label>موبايل العميل (اختياري)<input id="phone" inputmode="tel"></label>
+  <label>المدفوع (اختياري)<input id="paid" type="number" min="0"></label><div id="change"></div>
   <label>طريقة الدفع<select id="method"><option>كاش</option><option>فيزا</option><option>إنستاباي</option><option>محفظة</option></select></label>
   <div class="total" id="total">0 ج.م</div>
   <button id="pay">سجّل البيع واطبع الفاتورة</button>
@@ -184,6 +187,8 @@ body.resuming #login{display:none !important}
 </section>
 <section id="rep">
  <div class="box grid"><label>الفترة<select id="period"><option value="day">قفل اليوم</option><option value="month" class="own">الشهر</option></select></label><button id="show">اعرض</button></div>
+<div class="box grid"><label>رصيد الدرج أول اليوم<input id="open" type="number" min="0" value="0"></label><label>الكاش الفعلي في الدرج دلوقتي<input id="counted" type="number" min="0"></label><button id="shift">اقفل الوردية</button></div>
+ <div class="box" id="shiftout" hidden></div>
  <div class="box" id="out">اختار الفترة واضغط اعرض</div>
 </section>
 <section id="short">
@@ -192,6 +197,9 @@ body.resuming #login{display:none !important}
 <section id="count">
  <div class="box"><label>سكان كل قطعة (الخانة الفاضية مش هتتغير، واكتب 0 للصنف الخلصان)<input id="cscan" inputmode="numeric" autocomplete="off"></label></div>
  <div class="box"><table><thead><tr><th>الصنف</th><th>في السيستم</th><th>العدد الفعلي</th><th>الفرق</th></tr></thead><tbody id="ctable"></tbody></table><p><button id="capply">اعتمد الجرد</button> <button id="creset">ابدأ من جديد</button></p></div>
+</section>
+<section id="logp">
+ <div class="box"><p>آخر 100 عملية</p><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th></tr></thead><tbody id="logt"></tbody></table></div>
 </section>
 <section id="items">
  <div class="box grid own">
@@ -253,7 +261,9 @@ const sum=()=>cart.reduce((s,i)=>s+i.price*i.n,0);
 const discount=()=>Math.min(Math.max(+$('disc').value||0,0),sum());
 function drawCart(){
   $('cart').innerHTML=cart.map((i,x)=>`<tr><td>${esc(i.name)} ${esc(i.size)}</td><td>${i.price}</td><td><input type="number" min="1" max="${i.qty}" value="${i.n}" data-n="${x}"></td><td>${i.price*i.n}</td><td><button data-del="${x}">شيل</button></td></tr>`).join('');
-  $('total').textContent=`${sum()-discount()} ج.م`;
+  const due=sum()-discount(),paid=+$('paid').value||0;
+  $('total').textContent=`${due} ج.م`;
+  $('change').textContent=paid&&paid>=due?`الباقي: ${Math.round((paid-due)*100)/100} ج.م`:paid?'المدفوع أقل من المطلوب':'';
   saveCart();
 }
 function changed(){rid=null;drawCart()}
@@ -281,7 +291,7 @@ function restoreCart(){
 }
 $('phone').oninput=$('method').onchange=saveCart;
 $('cart').onchange=e=>{const i=cart[e.target.dataset.n];i.n=Math.min(Math.max(Math.floor(+e.target.value)||1,1),i.qty);changed()};
-$('disc').oninput=changed;
+$('disc').oninput=changed;$('paid').oninput=drawCart;
 $('find').oninput=drawList;
 
 function fillPrint(html,size){
@@ -300,6 +310,7 @@ function receipt(s){
   <div class="rc-row"><span>المجموع</span><span>${money(sub)} ج.م</span></div>
   ${+s.discount?`<div class="rc-row"><span>الخصم</span><span>${s.discount} ج.م</span></div>`:''}
   <div class="rc-row rc-total"><span>${s.total<0?'المبلغ المردود':'المطلوب'}</span><span>${Math.abs(s.total)} ج.م</span></div>
+  ${+s.paid?`<div class="rc-row"><span>المدفوع</span><span>${s.paid} ج.م</span></div><div class="rc-row"><span>الباقي</span><span>${money(s.paid-s.total)} ج.م</span></div>`:''}
   <div class="rc-policy">الاستبدال والإرجاع خلال <b>14 يوم</b> من تاريخ الفاتورة، ومعاك الفاتورة.</div>
   <svg id="rcbar"></svg>
   <div><b>شكرًا لزيارتكم</b></div></div>`,'80mm auto');
@@ -308,9 +319,10 @@ function receipt(s){
 }
 $('pay').onclick=()=>run(async()=>{
   if(!cart.length)throw Error('الفاتورة فاضية');
+  const paid=+$('paid').value||0;if(paid&&paid<sum()-discount())throw Error('المدفوع أقل من المطلوب');
   rid=rid||String(Date.now())+Math.random();saveCart();
   last=await api('sale',{rid,items:cart.map(i=>({code:i.code,n:i.n})),discount:discount(),method:$('method').value,phone:$('phone').value});
-  cart=[];rid=null;$('disc').value=0;$('phone').value='';drawCart();
+  last.paid=paid;cart=[];rid=null;$('disc').value=0;$('phone').value='';$('paid').value='';drawCart();
   $('reprint').hidden=false;receipt(last);
   await load();
 });
@@ -329,12 +341,31 @@ $('td').onclick=()=>byDay(0);$('yd').onclick=()=>byDay(1);
 $('all').onclick=()=>{$('q').value=$('fd').value='';run(search)};
 $('q').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
 let back=null,backId=null;
+function ageCheck(){
+  const m=/(\d+)\/(\d+)\/(\d+)/.exec(back.date),days=m?Math.floor((Date.now()-new Date(+m[3],m[2]-1,+m[1]))/864e5):0;
+  if(days>14){
+    if(document.body.classList.contains('seller'))throw Error(`الفاتورة عدى عليها ${days} يوم، أكتر من 14 — لازم صاحب المحل`);
+    if(!confirm(`الفاتورة عدى عليها ${days} يوم، أكتر من مدة الاستبدال (14). تكمل؟`))throw Error('اتلغى');
+  }
+}
 $('rgo').onclick=()=>run(async()=>{
+  ageCheck();
   const items=[...document.querySelectorAll('[data-code]')].map(i=>({code:i.dataset.code,n:+i.value})).filter(i=>i.n>0);
   if(!items.length)throw Error('حدد الكمية المرتجعة');
   const r=await api('ret',{rid:backId,invoice:back.invoice,items,method:$('rmethod').value});
   receipt(r);await load();await search();say(`رجّع للعميل ${-r.total} ج.م`+(r.warn?' — '+r.warn:''));
 });
+$('shift').onclick=()=>run(async()=>{
+  if($('counted').value==='')throw Error('اكتب الكاش الفعلي');
+  const r=await api('shift',{rid:String(Date.now())+Math.random(),opening:$('open').value,counted:$('counted').value});
+  $('shiftout').hidden=false;
+  $('shiftout').innerHTML=`<p>مبيعات الكاش النهارده: <b>${r.cash}</b> ج.م</p><p>المتوقع في الدرج: <b>${r.expected}</b> ج.م</p><h2 class="${r.diff?'low':''}">${r.diff>0?'زيادة '+r.diff:r.diff<0?'عجز '+(-r.diff):'مظبوط'}${r.diff?' ج.م':''}</h2>`;
+});
+const OPS={add:'إضافة صنف',edit:'تعديل',del:'مسح',sale:'بيع',ret:'مرتجع',exch:'استبدال',shift:'قفل وردية'};
+async function showLog(){
+  const r=await api('log');
+  $('logt').innerHTML=r.logs.map(l=>`<tr><td>${esc(l.t)}</td><td>${esc(l.user)}</td><td>${esc(OPS[l.op]||l.op)}</td><td>${esc(l.detail)}</td></tr>`).join('')||'<tr><td colspan="4">مفيش عمليات</td></tr>';
+}
 $('show').onclick=()=>run(async()=>{
   const r=await api('report',{period:$('period').value});
   const list=a=>a.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>مفيش</li>';
@@ -395,6 +426,7 @@ document.querySelector('header').onclick=e=>{
   if(t==='sell')$('scan').focus();
   if(t==='inv')run(search);
   if(t==='short')run(load);
+  if(t==='logp')run(showLog);
   if(t==='count')run(async()=>{await load();drawCount();$('cscan').focus()});
 };
 let xitems={};
@@ -410,6 +442,7 @@ $('xscan').onkeydown=e=>{
 };
 $('xlist').onclick=e=>{const c=e.target.dataset.x;if(c){delete xitems[c];drawX()}};
 $('xgo').onclick=()=>run(async()=>{
+  ageCheck();
   const retItems=[...document.querySelectorAll('[data-code]')].map(i=>({code:i.dataset.code,n:+i.value})).filter(i=>i.n>0);
   const items=Object.entries(xitems).map(([code,n])=>({code,n}));
   if(!retItems.length||!items.length)throw Error('حدد القطعة المرتجعة والقطعة الجديدة');
